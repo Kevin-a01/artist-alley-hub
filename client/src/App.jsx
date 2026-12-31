@@ -2,14 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Flower2, X } from "lucide-react";
 import { api } from "./api";
 import Layout from "./components/Layout";
-import {
-  Button,
-  Modal,
-  Field,
-  FormActions,
-  ErrorText,
-  useFormSubmit,
-} from "./components/UI";
+import { Button } from "./components/UI";
+import Onboarding from "./pages/Onboarding";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Inventory from "./pages/Inventory";
@@ -18,7 +12,7 @@ import Calendar from "./pages/Calendar";
 import History from "./pages/History";
 import Commissions from "./pages/Commissions";
 import Settings from "./pages/Settings";
-import { currencies, themeOptions } from "./utils";
+import { pageEnabled } from "../../shared/workspace.js";
 
 const pages = {
   overview: Dashboard,
@@ -38,56 +32,6 @@ const summary = (shop) =>
       shop[k],
     ]),
   );
-function CreateShop({ create, onClose }) {
-  const [values, setValues] = useState({
-    name: "",
-    theme: "sage",
-    currency: "SEK",
-  });
-  const update = (k, v) => setValues((s) => ({ ...s, [k]: v }));
-  const form = useFormSubmit(onClose, create);
-  return (
-    <Modal
-      title="Skapa en ny butik"
-      subtitle="En separat arbetsyta med egna produkter och inställningar."
-      onClose={onClose}
-    >
-      <form className="stack" onSubmit={(e) => form.submit(e, values)}>
-        <Field label="Butiksnamn">
-          <input
-            required
-            value={values.name}
-            onChange={(e) => update("name", e.target.value)}
-          />
-        </Field>
-        <Field label="Valuta">
-          <select
-            value={values.currency}
-            onChange={(e) => update("currency", e.target.value)}
-          >
-            {currencies.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Färgtema">
-          <select
-            value={values.theme}
-            onChange={(e) => update("theme", e.target.value)}
-          >
-            {themeOptions.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <ErrorText message={form.error} />
-        <FormActions busy={form.busy} onClose={onClose} label="Skapa butik" />
-      </form>
-    </Modal>
-  );
-}
 export default function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN) || ""),
     [user, setUser] = useState(null),
@@ -176,7 +120,7 @@ export default function App() {
     return () => controller.abort();
   }, [token, shopId, retry]);
   function navigate(next) {
-    setPage(next);
+    setPage(shop && pageEnabled(shop, next) ? next : "overview");
     setError("");
     window.scrollTo(0, 0);
   }
@@ -246,17 +190,13 @@ export default function App() {
     </div>
   );
   if (!token) return <Auth onLogin={accept} />;
+  if (!loading && user && !shopId)
+    return <Onboarding create={create} logout={logout} />;
   if (loading || !user || !shop)
     return (
       <div className="loading-screen" data-theme="sage">
         <Flower2 size={35} />
-        <h2>
-          {error
-            ? "Kunde inte öppna arbetsytan"
-            : user && !shopId
-              ? "Skapa din första butik"
-              : "Laddar arbetsytan…"}
-        </h2>
+        <h2>{error ? "Kunde inte öppna arbetsytan" : "Laddar arbetsytan…"}</h2>
         {errorBanner}
         {error && (
           <Button
@@ -268,24 +208,20 @@ export default function App() {
             Försök igen
           </Button>
         )}
-        {user && !shopId && (
-          <Button onClick={() => setNewShop(true)}>Skapa butik</Button>
-        )}
         <Button variant="secondary" onClick={logout}>
           Logga ut
         </Button>
-        {newShop && (
-          <CreateShop create={create} onClose={() => setNewShop(false)} />
-        )}
       </div>
     );
-  const Page = pages[page];
+  // En avstängd modul får aldrig vara den aktiva sidan.
+  const currentPage = pageEnabled(shop, page) ? page : "overview";
+  const Page = pages[currentPage];
   return (
     <Layout
       shop={shop}
       shops={shops}
       user={user}
-      page={page}
+      page={currentPage}
       navigate={navigate}
       switchShop={(id) => {
         if (!locked.current && id !== shopId) choose(id);
@@ -300,14 +236,14 @@ export default function App() {
         </div>
       )}
       <Page
-        key={shop.id + ":" + page}
+        key={shop.id + ":" + currentPage}
         shop={shop}
         user={user}
         navigate={navigate}
         mutate={mutate}
       />
       {newShop && (
-        <CreateShop create={create} onClose={() => setNewShop(false)} />
+        <Onboarding create={create} onClose={() => setNewShop(false)} />
       )}
     </Layout>
   );

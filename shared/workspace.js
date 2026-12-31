@@ -1,0 +1,92 @@
+// Gemensamma definitioner för React och Express. Samma nycklar används senare i PostgreSQL.
+export const moduleOptions = [
+  ["sales", "Försäljning", "Registrera köp och arkivera konvent."],
+  ["inventory", "Inventory", "Produkter, varianter och lagersaldo."],
+  [
+    "production",
+    "Tillverkningsmål",
+    "Planera hur många produkter du behöver tillverka.",
+  ],
+  ["calendar", "Kalender", "Event, deadlines och checklistor."],
+  ["commissions", "Commissions", "Hantera specialbeställningar."],
+  ["history", "Historik", "Visa arkiverade försäljningar."],
+];
+export const dashboardOptions = [
+  ["sales", "Aktiv försäljning", "sales"],
+  ["inventory", "Lagervärde", "inventory"],
+  ["production", "Kvar att tillverka och tillverkningsplan", "production"],
+  ["calendar", "Nästa event", "calendar"],
+  ["checklist", "Checklista", "calendar"],
+  ["commissions", "Aktiva commissions", "commissions"],
+  ["history", "Senaste konvent", "history"],
+];
+export const templates = [
+  {
+    id: "artist-alley",
+    label: "Artist Alley",
+    description: "Prints, stickers och merchandise på konvent.",
+    categories: ["Stickers", "Prints", "Keychains", "Plushies", "Övrigt"],
+    enabled: [
+      "sales",
+      "inventory",
+      "production",
+      "calendar",
+      "commissions",
+      "history",
+    ],
+  },
+  {
+    id: "handmade",
+    label: "Handmade & Crafts",
+    description: "Hantverk, marknader och handgjorda kollektioner.",
+    categories: ["Smycken", "Textil", "Dekoration", "Accessoarer", "Övrigt"],
+    enabled: ["sales", "inventory", "production", "calendar", "history"],
+  },
+  {
+    id: "commissions",
+    label: "Commissions",
+    description: "Illustrationer och kreativa uppdrag på beställning.",
+    categories: ["Digitalt", "Traditionellt", "Specialbeställningar"],
+    enabled: ["commissions", "calendar"],
+  },
+  {
+    id: "custom",
+    label: "Egen arbetsyta",
+    description: "Börja tomt och välj funktioner själv.",
+    categories: [],
+    enabled: [],
+  },
+];
+export const defaultModules = (template = templates[0]) =>
+  Object.fromEntries(
+    moduleOptions.map(([key]) => [key, template.enabled.includes(key)]),
+  );
+export const defaultDashboard = () =>
+  Object.fromEntries(dashboardOptions.map(([key]) => [key, true]));
+
+// Tillverkningsmål är en del av inventory, inte en separat lagertabell.
+export function toggleModule(modules, key, enabled) {
+  const next = { ...modules, [key]: enabled };
+  if (key === "inventory" && !enabled) next.production = false;
+  if (key === "production" && enabled) next.inventory = true;
+  return next;
+}
+export function moduleEnabled(shop, key) {
+  return shop.modules?.[key] ?? true;
+}
+export function widgetEnabled(shop, key) {
+  const option = dashboardOptions.find(([id]) => id === key);
+  return (
+    !!option &&
+    moduleEnabled(shop, option[2]) &&
+    (shop.dashboard?.[key] ?? true)
+  );
+}
+export function pageEnabled(shop, page) {
+  return (
+    page === "overview" ||
+    page === "settings" ||
+    (moduleOptions.some(([key]) => key === page && key !== "production") &&
+      moduleEnabled(shop, page))
+  );
+}

@@ -1,3 +1,4 @@
+import { moduleEnabled } from "../../../shared/workspace.js";
 import { useState } from "react";
 import {
   ShoppingBag,
@@ -201,7 +202,11 @@ export default function Sales({ shop, mutate }) {
       <div className="page-heading">
         <div>
           <h1>Försäljning</h1>
-          <p>Registrera produkter under konventet, arkivera när ni är klara.</p>
+          <p>
+            Registrera köp och arkivera när ni är klara.
+            {!moduleEnabled(shop, "history") &&
+              " Aktivera Historik för att visa arkiverade köp."}
+          </p>
         </div>
         <Button
           variant="secondary"
@@ -245,27 +250,31 @@ export default function Sales({ shop, mutate }) {
               }))
             }
           >
-            <Field label="Aktivt konvent">
-              <SelectOptions
-                options={shop.events}
-                blank="Inget aktivt konvent"
-                value={shop.activeEventId || ""}
-                disabled={!!shop.sales.length}
-                onChange={(e) =>
-                  mutate("/active-event", "PATCH", {
-                    eventId: e.target.value,
-                  }).catch(() => {})
-                }
-              />
-            </Field>
-            <Button
-              variant="secondary"
-              icon={Package}
-              className="full"
-              onClick={() => setPicker(true)}
-            >
-              Välj från Inventory
-            </Button>
+            {moduleEnabled(shop, "calendar") && (
+              <Field label="Aktivt konvent">
+                <SelectOptions
+                  options={shop.events}
+                  blank="Inget aktivt konvent"
+                  value={shop.activeEventId || ""}
+                  disabled={!!shop.sales.length}
+                  onChange={(e) =>
+                    mutate("/active-event", "PATCH", {
+                      eventId: e.target.value,
+                    }).catch(() => {})
+                  }
+                />
+              </Field>
+            )}
+            {moduleEnabled(shop, "inventory") && (
+              <Button
+                variant="secondary"
+                icon={Package}
+                className="full"
+                onClick={() => setPicker(true)}
+              >
+                Välj från Inventory
+              </Button>
+            )}
             {selected && (
               <div className="selected-product">
                 <ProductImage

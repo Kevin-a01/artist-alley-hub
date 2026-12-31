@@ -1,3 +1,4 @@
+import { moduleEnabled } from "../../../shared/workspace.js";
 import { useState } from "react";
 import {
   Package,
@@ -34,6 +35,7 @@ import {
 } from "../utils";
 
 function ProductForm({ shop, item, onClose, mutate }) {
+  const production = moduleEnabled(shop, "production");
   const [values, setValues] = useState({
     name: item?.name ?? "",
     group: item?.group ?? "",
@@ -63,7 +65,11 @@ function ProductForm({ shop, item, onClose, mutate }) {
   return (
     <Modal
       title={item ? "Redigera produkt" : "Ny lagerprodukt"}
-      subtitle="Produktbild och tillverkningsmål är valfria."
+      subtitle={
+        production
+          ? "Produktbild och tillverkningsmål är valfria."
+          : "Produktbild är valfri."
+      }
       onClose={onClose}
     >
       <form
@@ -73,7 +79,11 @@ function ProductForm({ shop, item, onClose, mutate }) {
             ...values,
             priceCents: parsePrice(values.price),
             quantity: parseCount(values.quantity),
-            goal: values.hasGoal ? parseCount(values.goal, 1) : null,
+            goal: production
+              ? values.hasGoal
+                ? parseCount(values.goal, 1)
+                : null
+              : (item?.goal ?? null),
             expectedQuantity: item?.quantity,
           }))
         }
@@ -137,26 +147,28 @@ function ProductForm({ shop, item, onClose, mutate }) {
             })}
           </Field>
         </div>
-        <div className="goal-box">
-          <label className="checkbox-row">
-            <Target size={19} /> Sätt ett tillverkningsmål
-            <input
-              type="checkbox"
-              checked={values.hasGoal}
-              onChange={(e) => update("hasGoal", e.target.checked)}
-            />
-          </label>
-          {values.hasGoal && (
-            <Field label="Önskat antal i lager">
-              {input("goal", {
-                required: true,
-                type: "number",
-                min: 1,
-                step: 1,
-              })}
-            </Field>
-          )}
-        </div>
+        {production && (
+          <div className="goal-box">
+            <label className="checkbox-row">
+              <Target size={19} /> Sätt ett tillverkningsmål
+              <input
+                type="checkbox"
+                checked={values.hasGoal}
+                onChange={(e) => update("hasGoal", e.target.checked)}
+              />
+            </label>
+            {values.hasGoal && (
+              <Field label="Önskat antal i lager">
+                {input("goal", {
+                  required: true,
+                  type: "number",
+                  min: 1,
+                  step: 1,
+                })}
+              </Field>
+            )}
+          </div>
+        )}
         <ImagePicker
           value={values.image}
           onChange={(v) => update("image", v)}
@@ -184,6 +196,7 @@ function ProductForm({ shop, item, onClose, mutate }) {
   );
 }
 export default function Inventory({ shop, mutate }) {
+  const production = moduleEnabled(shop, "production");
   const [search, setSearch] = useState(""),
     [category, setCategory] = useState(""),
     [filter, setFilter] = useState(""),
@@ -214,13 +227,17 @@ export default function Inventory({ shop, mutate }) {
       <div className="page-heading">
         <div>
           <h1>Inventory</h1>
-          <p>Produkter, varianter och tillverkningsmål.</p>
+          <p>
+            {production
+              ? "Produkter, varianter och tillverkningsmål."
+              : "Produkter, varianter och lagersaldo."}
+          </p>
         </div>
         <Button icon={Plus} onClick={() => setEditing({})}>
           Ny produkt
         </Button>
       </div>
-      <div className="stats-grid three">
+      <div className="stats-grid workspace-stats">
         <Stat
           icon={Package}
           label="Antal i lager"
@@ -233,13 +250,15 @@ export default function Inventory({ shop, mutate }) {
           value={money(inventoryValue(shop.inventory), shop.currency)}
           detail="Pris × lagersaldo"
         />
-        <Stat
-          icon={Target}
-          label="Kvar att tillverka"
-          value={totalRemaining(shop.inventory) + " st"}
-          detail="Utifrån era lagermål"
-          tone="accent"
-        />
+        {production && (
+          <Stat
+            icon={Target}
+            label="Kvar att tillverka"
+            value={totalRemaining(shop.inventory) + " st"}
+            detail="Utifrån era lagermål"
+            tone="accent"
+          />
+        )}
       </div>
       <div className="filter-bar">
         <label className="search">
@@ -271,7 +290,7 @@ export default function Inventory({ shop, mutate }) {
           onChange={(e) => setFilter(e.target.value)}
         >
           <option value="">Alla produkter</option>
-          <option value="goals">Kvar att tillverka</option>
+          {production && <option value="goals">Kvar att tillverka</option>}
           <option value="empty">Slut i lager</option>
           <option value="stock">Finns i lager</option>
         </select>
@@ -340,7 +359,7 @@ export default function Inventory({ shop, mutate }) {
                     </Button>
                   </div>
                 </div>
-                <Progress product={p} />
+                {production && <Progress product={p} />}
               </div>
             </article>
           ))}

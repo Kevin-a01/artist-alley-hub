@@ -6,6 +6,15 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 
+import {
+  templates,
+  moduleOptions,
+  dashboardOptions,
+  defaultModules,
+  defaultDashboard,
+  moduleEnabled,
+} from "../shared/workspace.js";
+
 export const themes = ["rose", "sage", "lavender", "ocean", "amber"];
 export const currencies = ["SEK", "EUR", "USD", "GBP", "NOK", "DKK"];
 export const id = () => randomUUID();
@@ -68,7 +77,44 @@ export function getItem(items, itemId) {
 }
 
 const choices = (names) => names.map((name) => ({ id: id(), name }));
-export function newShop(name, owner, currency = "SEK", theme = "sage") {
+// Endast kända booleska inställningar accepteras; frontend är inte en säkerhetsgräns.
+function flags(value, options, fallback) {
+  if (value === undefined) return { ...fallback };
+  const keys = options.map(([key]) => key);
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    Object.keys(value).length !== keys.length ||
+    keys.some((key) => typeof value[key] !== "boolean")
+  )
+    fail("Ogiltiga funktionsinställningar.");
+  return Object.fromEntries(keys.map((key) => [key, value[key]]));
+}
+function validateModules(modules) {
+  if (modules.production && !modules.inventory)
+    fail("Tillverkningsmål kräver Inventory.");
+  return modules;
+}
+export function newShop(
+  name,
+  owner,
+  currency = "SEK",
+  theme = "sage",
+  options = {},
+) {
+  const template = templates.find(
+    (item) => item.id === (options.template ?? "artist-alley"),
+  );
+  if (!template) fail("Välj en giltig butiksmall.");
+  const modules = validateModules(
+    flags(options.modules, moduleOptions, defaultModules(template)),
+  );
+  const dashboard = flags(
+    options.dashboard,
+    dashboardOptions,
+    defaultDashboard(),
+  );
   return {
     id: id(),
     name: string(name, "Butiksnamn"),
@@ -76,16 +122,15 @@ export function newShop(name, owner, currency = "SEK", theme = "sage") {
     logo: "",
     theme,
     currency,
+    template: template.id,
+    modules,
+    dashboard,
     members: [{ userId: owner.id, role: "owner" }],
-    categories: choices([
-      "Stickers",
-      "Prints",
-      "Keychains",
-      "Plushies",
-      "Övrigt",
-    ]),
+    categories: choices(template.categories),
     makers: choices([owner.name]),
-    payments: choices(["Swish", "Kort", "Kontant"]),
+    payments: choices(
+      currency === "SEK" ? ["Swish", "Kort", "Kontant"] : ["Kort", "Kontant"],
+    ),
     inventory: [],
     sales: [],
     archives: [],
@@ -263,15 +308,26 @@ export function createStore() {
   }
   function register(body) {
     const user = account(body.name, body.email, body.password);
-    const shop = makeShop(body.shopName, user, body.currency);
+    // Nya konton skapar sin butik efter registrering i onboarding.
+    // Äldre API-klienter kan fortfarande skicka shopName för en standardbutik.
+    const shop =
+      body.shopName === undefined
+        ? null
+        : makeShop(body.shopName, user, body.currency);
     users.set(user.id, user);
-    shops.set(shop.id, shop);
+    if (shop) shops.set(shop.id, shop);
     return session(user);
   }
-  function makeShop(name, user, currency = "SEK", theme = "sage") {
+  function makeShop(
+    name,
+    user,
+    currency = "SEK",
+    theme = "sage",
+    options = {},
+  ) {
     if (!currencies.includes(currency) || !themes.includes(theme))
       fail("Kontrollera valuta och tema.");
-    return newShop(name, user, currency, theme);
+    return newShop(name, user, currency, theme, options);
   }
   function demo() {
     // Varje demoinloggning får egna kopior. Andra användare kan inte läsa eller ändra dem.
@@ -357,7 +413,7 @@ export function createStore() {
     };
   }
   function createShop(user, body) {
-    const shop = makeShop(body.name, user, body.currency, body.theme);
+    const shop = makeShop(body.name, user, body.currency, body.theme, body);
     shops.set(shop.id, shop);
     return view(shop, "owner");
   }
@@ -387,7 +443,19 @@ export function createStore() {
   };
 }
 
-export function inventoryInput(shop, body) {
+export function inventoryInput(shop, body, existing) {
+  // När mål är avstängda sparas tidigare mål utan att kunna ändras.
+  const goal = moduleEnabled(shop, "production")
+    ? body.goal == null
+      ? null
+      : integer(body.goal, "Tillverkningsmål", 1)
+    : (existing?.goal ?? null);
+  if (
+    !moduleEnabled(shop, "production") &&
+    body.goal !== undefined &&
+    body.goal !== goal
+  )
+    fail("Tillverkningsmål är avstängt.", 403);
   return {
     name: string(body.name, "Produktnamn"),
     group: string(body.group ?? "", "Produktgrupp", 100, true),
@@ -395,11 +463,13 @@ export function inventoryInput(shop, body) {
     makerId: memberOf(shop.makers, body.makerId, "maker", true),
     priceCents: price(body.priceCents),
     quantity: integer(body.quantity, "Antal i lager"),
-    goal: body.goal == null ? null : integer(body.goal, "Tillverkningsmål", 1),
+    goal,
     image: image(body.image ?? ""),
   };
 }
 export function saleInput(shop, body) {
+  if (body.inventoryId && !moduleEnabled(shop, "inventory"))
+    fail("Inventory är avstängt.", 403);
   const product = body.inventoryId
     ? getItem(shop.inventory, body.inventoryId)
     : null;
@@ -428,6 +498,8 @@ export function updateSettings(shop, body) {
     logo: image(body.logo ?? ""),
     theme: body.theme,
     currency: body.currency,
+    modules: validateModules(flags(body.modules, moduleOptions, shop.modules)),
+    dashboard: flags(body.dashboard, dashboardOptions, shop.dashboard),
   };
   if (!themes.includes(next.theme) || !currencies.includes(next.currency))
     fail("Kontrollera tema och valuta.");
@@ -475,5 +547,7 @@ export function updateSettings(shop, body) {
   for (const item of [...shop.commissions, ...shop.tasks])
     if (item.makerId && !next.makers.some((m) => m.id === item.makerId))
       fail("Byt maker på tilldelade uppgifter och commissions först.");
+  // Döljning raderar aldrig data. Ett tomt aktivt konvent kan dock kopplas loss.
+  if (!next.modules.calendar && !shop.sales.length) next.activeEventId = null;
   Object.assign(shop, next);
 }

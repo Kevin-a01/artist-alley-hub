@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "./UI";
+import { pageEnabled } from "../../../shared/workspace.js";
 
 export const nav = [
   ["overview", "Överblick", LayoutDashboard],
@@ -112,17 +113,19 @@ export default function Layout({
           )}
         </div>
         <nav aria-label="Huvudmeny">
-          {nav.map(([key, label, Icon]) => (
-            <button
-              key={key}
-              className={page === key ? "active" : ""}
-              onClick={() => choose(key)}
-              aria-current={page === key ? "page" : undefined}
-            >
-              <Icon size={19} />
-              {label}
-            </button>
-          ))}
+          {nav
+            .filter(([key]) => pageEnabled(shop, key))
+            .map(([key, label, Icon]) => (
+              <button
+                key={key}
+                className={page === key ? "active" : ""}
+                onClick={() => choose(key)}
+                aria-current={page === key ? "page" : undefined}
+              >
+                <Icon size={19} />
+                {label}
+              </button>
+            ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="demo-box">

@@ -2152,3 +2152,312 @@ td strong {
     font-size: 16px !important;
   }
 }
+
+/* Personal Workspace – gemensamma val i onboarding och inställningar. */
+.onboarding-page {
+  min-height: 100dvh;
+  background: var(--bg);
+  padding: clamp(16px, 4vw, 36px);
+}
+.onboarding-header {
+  max-width: 1000px;
+  margin: 0 auto 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.onboarding-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(19px, 4vw, 36px);
+  box-shadow: 0 14px 40px #3442370b;
+}
+.onboarding-card > h1 {
+  font-size: clamp(23px, 3vw, 32px);
+  margin: 0 0 20px;
+}
+.onboarding-page > .workspace-note {
+  text-align: center;
+  margin: 18px 0;
+}
+.workspace-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+  margin: 0 0 10px;
+  gap: 9px;
+  list-style: none;
+}
+.workspace-steps li {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  color: var(--muted);
+  text-align: center;
+  border-bottom: 3px solid var(--border);
+  padding-bottom: 9px;
+}
+.workspace-steps li.reached {
+  color: var(--accent-dark);
+  border-color: var(--accent);
+}
+.workspace-steps li span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  font-size: 13px;
+  font-weight: 650;
+}
+.workspace-steps li.reached span {
+  background: var(--accent);
+  color: white;
+}
+.workspace-steps small {
+  font-size: 11px;
+}
+.workspace-step-content {
+  display: grid;
+  gap: 15px;
+}
+.workspace-step-content > h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.workspace-step-content > p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 14px;
+}
+.workspace-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.workspace-choice {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  align-items: flex-start;
+  text-align: left;
+  background: #fff;
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px;
+  cursor: pointer;
+  min-width: 0;
+}
+.workspace-choice.chosen {
+  background: var(--accent-light);
+  border-color: var(--accent);
+}
+.workspace-choice > span {
+  min-width: 0;
+}
+.workspace-choice strong {
+  font-size: 14px;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.workspace-choice small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-top: 4px;
+}
+.workspace-choice input {
+  flex-shrink: 0;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.workspace-choice-icon {
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  width: 37px;
+  height: 37px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.choice-check {
+  margin-left: auto;
+  color: var(--accent-dark);
+  flex-shrink: 0;
+}
+.workspace-choice.unavailable {
+  opacity: 0.6;
+  cursor: default;
+}
+.workspace-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.workspace-themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.workspace-theme {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 12px;
+  padding: 7px;
+  color: inherit;
+  text-align: left;
+  min-width: 0;
+}
+.workspace-theme.chosen {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+.workspace-theme > span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 3px 2px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.mini-workspace {
+  display: flex;
+  background: var(--bg);
+  border: 1px solid var(--accent-soft);
+  border-radius: 8px;
+  overflow: hidden;
+  min-height: 74px;
+}
+.mini-sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 29%;
+  padding: 7px 5px;
+  gap: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+.mini-sidebar i,
+.mini-main > i {
+  height: 4px;
+  background: var(--accent);
+  border-radius: 4px;
+  width: 100%;
+}
+.mini-main {
+  flex: 1;
+  display: grid;
+  padding: 8px 7px;
+  gap: 6px;
+}
+.mini-main > i {
+  width: 60%;
+}
+.mini-main > div {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+.mini-main b {
+  background: white;
+  border: 1px solid var(--accent-soft);
+  border-radius: 4px;
+  min-height: 17px;
+}
+.workspace-summary {
+  background: var(--bg);
+  border: 1px solid var(--accent-soft);
+  border-radius: 13px;
+  padding: 17px;
+  display: grid;
+  gap: 12px;
+}
+.workspace-summary-title {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.workspace-summary-title h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.workspace-summary-title small {
+  color: var(--muted);
+}
+.workspace-summary > strong {
+  font-size: 13px;
+}
+.workspace-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.workspace-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.settings-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-section-nav a {
+  text-decoration: none;
+  color: var(--accent-dark);
+  background: var(--accent-light);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 13px;
+}
+#workspace-profile,
+#workspace-modules,
+#workspace-customization,
+#workspace-team {
+  scroll-margin-top: 85px;
+}
+.settings-workspace-grid .workspace-choices {
+  grid-template-columns: 1fr;
+  margin-top: 12px;
+}
+.workspace-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+}
+.workspace-dashboard-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.workspace-stats:empty,
+.workspace-dashboard-grid:empty {
+  display: none;
+}
+@media (max-width: 520px) {
+  .workspace-choices {
+    grid-template-columns: 1fr;
+  }
+  .workspace-themes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .onboarding-header .brand {
+    font-size: 13px;
+  }
+  .workspace-steps {
+    gap: 4px;
+  }
+  .workspace-steps small {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+}

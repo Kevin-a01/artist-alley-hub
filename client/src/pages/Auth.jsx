@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { api } from "../api";
 import { Button, Field, ErrorText } from "../components/UI";
-import { currencies } from "../utils";
 
 export default function Auth({ onLogin }) {
   const [mode, setMode] = useState("login"),
@@ -21,8 +20,6 @@ export default function Auth({ onLogin }) {
     name: "",
     email: "",
     password: "",
-    shopName: "",
-    currency: "SEK",
   });
   const update = (key, value) =>
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -95,11 +92,13 @@ export default function Auth({ onLogin }) {
           <span className="mini-brand">
             <Flower2 size={24} />
           </span>
-          <h2>{mode === "login" ? "Välkommen tillbaka" : "Skapa din butik"}</h2>
+          <h2>
+            {mode === "login" ? "Välkommen tillbaka" : "Skapa ditt konto"}
+          </h2>
           <p>
             {mode === "login"
               ? "Logga in på ditt testkonto eller prova en exempelbutik."
-              : "Testa en egen butik med helt separerad data."}
+              : "Skapa ett testkonto och välj sedan hur din butik ska fungera."}
           </p>
           <Button
             className="demo-button"
@@ -126,24 +125,6 @@ export default function Auth({ onLogin }) {
                     onChange={(e) => update("name", e.target.value)}
                     placeholder="Alex"
                   />
-                </Field>
-                <Field label="Butiksnamn">
-                  <input
-                    required
-                    value={values.shopName}
-                    onChange={(e) => update("shopName", e.target.value)}
-                    placeholder="Min kreativa studio"
-                  />
-                </Field>
-                <Field label="Valuta">
-                  <select
-                    value={values.currency}
-                    onChange={(e) => update("currency", e.target.value)}
-                  >
-                    {currencies.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
                 </Field>
               </>
             )}
