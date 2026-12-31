@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n";
 import {
   moduleEnabled,
   widgetEnabled,
@@ -39,12 +40,13 @@ import {
 } from "../utils";
 
 export default function Dashboard({ shop, user, navigate, mutate }) {
+  const { t: tr, locale } = useTranslation();
   const show = (key) => widgetEnabled(shop, key);
   const primaryAction = [
-    ["sales", "Ny försäljning"],
+    ["sales", tr("Ny försäljning")],
     ["commissions", "Commissions"],
-    ["inventory", "Öppna Inventory"],
-    ["calendar", "Planera event"],
+    ["inventory", tr("Öppna Inventory")],
+    ["calendar", tr("Planera event")],
   ].find(([key]) => moduleEnabled(shop, key));
   const upcoming = [...shop.events]
     .filter((e) => e.date >= today())
@@ -65,9 +67,10 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
             <span className="status-dot" /> {shop.name}
           </p>
           <h1>
-            Hej, {user.name}! <span className="heading-sparkle">✳</span>
+            {tr("Hej, ")}
+            {user.name}! <span className="heading-sparkle">✳</span>
           </h1>
-          <p>Här är din kreativa arbetsyta.</p>
+          <p>{tr("Här är din kreativa arbetsyta.")}</p>
         </div>
         {primaryAction ? (
           <Button icon={Plus} onClick={() => navigate(primaryAction[0])}>
@@ -75,7 +78,7 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
           </Button>
         ) : (
           <Button onClick={() => navigate("settings")}>
-            Anpassa arbetsytan
+            {tr("Anpassa arbetsytan")}
           </Button>
         )}
       </div>
@@ -83,16 +86,18 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
         <Panel>
           <Empty
             icon={Sparkles}
-            title="Din överblick är tom"
+            title={tr("Din överblick är tom")}
             detail={
               shop.role === "owner"
-                ? "Aktivera funktioner och välj vilka kort som ska visas i Inställningar."
-                : "Butiksägaren kan välja vilka kort som ska visas."
+                ? tr(
+                    "Aktivera funktioner och välj vilka kort som ska visas i Inställningar.",
+                  )
+                : tr("Butiksägaren kan välja vilka kort som ska visas.")
             }
             action={
               shop.role === "owner" && (
                 <Button onClick={() => navigate("settings")}>
-                  Anpassa överblick
+                  {tr("Anpassa överblick")}
                 </Button>
               )
             }
@@ -103,26 +108,26 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
         {show("inventory") && (
           <Stat
             icon={Coins}
-            label="Lagervärde"
-            value={money(inventoryValue(shop.inventory), shop.currency)}
-            detail={count + " st i lager"}
+            label={tr("Lagervärde")}
+            value={money(inventoryValue(shop.inventory), shop.currency, locale)}
+            detail={count + tr(" st i lager")}
           />
         )}
         {show("production") && (
           <Stat
             icon={Target}
-            label="Kvar att tillverka"
-            value={totalRemaining(shop.inventory) + " st"}
-            detail={goals.length + " produkter med mål kvar"}
+            label={tr("Kvar att tillverka")}
+            value={totalRemaining(shop.inventory) + tr(" st")}
+            detail={goals.length + tr(" produkter med mål kvar")}
             tone="accent"
           />
         )}
         {show("sales") && (
           <Stat
             icon={ShoppingBag}
-            label="Aktiv försäljning"
-            value={money(salesValue(shop.sales), shop.currency)}
-            detail={active?.name || "Ej arkiverad försäljning"}
+            label={tr("Aktiv försäljning")}
+            value={money(salesValue(shop.sales), shop.currency, locale)}
+            detail={active?.name || tr("Ej arkiverad försäljning")}
           />
         )}
         {show("commissions") && (
@@ -134,7 +139,8 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
               money(
                 commissions.reduce((s, c) => s + c.priceCents, 0),
                 shop.currency,
-              ) + " i beställningsvärde"
+                locale,
+              ) + tr(" i beställningsvärde")
             }
           />
         )}
@@ -144,34 +150,36 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
           <section className="event-hero">
             <div className="event-hero-content">
               <span className="event-label">
-                <CalendarDays size={16} /> Nästa event
+                <CalendarDays size={16} />
+                {tr(" Nästa event")}
               </span>
               {next ? (
                 <>
                   <h2>{next.name}</h2>
                   <p>
                     <MapPin size={16} />
-                    {next.location || "Plats inte angiven"}{" "}
-                    <span className="dot-divider" /> {dateText(next.date)}
+                    {next.location || tr("Plats inte angiven")}{" "}
+                    <span className="dot-divider" />{" "}
+                    {dateText(next.date, locale)}
                   </p>
                   <Button
                     variant="hero"
                     icon={ArrowRight}
                     onClick={() => navigate("calendar")}
                   >
-                    Planera inför eventet
+                    {tr("Planera inför eventet")}
                   </Button>
                 </>
               ) : (
                 <>
-                  <h2>Vad händer härnäst?</h2>
-                  <p>Planera nästa konvent i kalendern.</p>
+                  <h2>{tr("Vad händer härnäst?")}</h2>
+                  <p>{tr("Planera nästa konvent i kalendern.")}</p>
                   <Button
                     variant="hero"
                     icon={Plus}
                     onClick={() => navigate("calendar")}
                   >
-                    Lägg till event
+                    {tr("Lägg till event")}
                   </Button>
                 </>
               )}
@@ -181,7 +189,9 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
                 <Sparkles size={25} strokeWidth={1.3} />
                 <strong>{dayDistance(next.date)}</strong>
                 <span>
-                  {dayDistance(next.date) === 1 ? "dag kvar" : "dagar kvar"}
+                  {dayDistance(next.date) === 1
+                    ? tr("dag kvar")
+                    : tr("dagar kvar")}
                 </span>
               </div>
             )}
@@ -189,17 +199,22 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
         )}
         {show("checklist") && (
           <Panel
-            title="Checklista"
+            title={tr("Checklista")}
             icon={CheckCircle2}
             action={
-              <TextLink onClick={() => navigate("calendar")}>Kalender</TextLink>
+              <TextLink onClick={() => navigate("calendar")}>
+                {tr("Kalender")}
+              </TextLink>
             }
           >
             {tasks.length ? (
               <>
                 <div className="checklist-progress">
                   <strong>
-                    {tasks.filter((t) => t.done).length} av {tasks.length} klara
+                    {tasks.filter((t) => t.done).length}
+                    {tr(" av ")}
+                    {tasks.length}
+                    {tr(" klara")}
                   </strong>
                   <div className="progress-track">
                     <div
@@ -237,15 +252,15 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
             ) : (
               <Empty
                 icon={CheckCircle2}
-                title="Inga uppgifter ännu"
-                detail="Lägg till en packlista i kalendern."
+                title={tr("Inga uppgifter ännu")}
+                detail={tr("Lägg till en packlista i kalendern.")}
               />
             )}
           </Panel>
         )}
         {show("production") && (
           <Panel
-            title="Tillverkningsplan"
+            title={tr("Tillverkningsplan")}
             icon={Target}
             action={
               <TextLink onClick={() => navigate("inventory")}>
@@ -280,18 +295,20 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
             ) : (
               <Empty
                 icon={Package}
-                title="Ingen tillverkning kvar"
-                detail="Lägg till ett måltal på en lagerprodukt."
+                title={tr("Ingen tillverkning kvar")}
+                detail={tr("Lägg till ett måltal på en lagerprodukt.")}
               />
             )}
           </Panel>
         )}
         {show("history") && (
           <Panel
-            title="Senaste konvent"
+            title={tr("Senaste konvent")}
             icon={Archive}
             action={
-              <TextLink onClick={() => navigate("history")}>Historik</TextLink>
+              <TextLink onClick={() => navigate("history")}>
+                {tr("Historik")}
+              </TextLink>
             }
           >
             {shop.archives.length ? (
@@ -304,21 +321,23 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
                       </div>
                       <div>
                         <strong>{a.name}</strong>
-                        <small>{dateText(a.date)}</small>
+                        <small>{dateText(a.date, locale)}</small>
                       </div>
-                      <strong>{money(salesValue(a.sales), a.currency)}</strong>
+                      <strong>
+                        {money(salesValue(a.sales), a.currency, locale)}
+                      </strong>
                     </button>
                   ))}
                 </div>
                 <div className="panel-note">
-                  Arkiverade intäkter är försäljningsvärde, inte vinst.
+                  {tr("Arkiverade intäkter är försäljningsvärde, inte vinst.")}
                 </div>
               </>
             ) : (
               <Empty
                 icon={Archive}
-                title="Ingen historik ännu"
-                detail="Arkivera försäljningen efter ett konvent."
+                title={tr("Ingen historik ännu")}
+                detail={tr("Arkivera försäljningen efter ett konvent.")}
               />
             )}
           </Panel>

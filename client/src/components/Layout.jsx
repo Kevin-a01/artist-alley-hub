@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n";
 import { useState } from "react";
 import {
   LayoutDashboard,
@@ -39,6 +40,7 @@ export default function Layout({
   logout,
   children,
 }) {
+  const { t: tr } = useTranslation();
   const [open, setOpen] = useState(false),
     [mobile, setMobile] = useState(false);
   const choose = (page) => {
@@ -59,7 +61,7 @@ export default function Layout({
         </button>
         <button
           className="mobile-close icon-btn"
-          aria-label="Stäng meny"
+          aria-label={tr("Stäng meny")}
           onClick={() => setMobile(false)}
         >
           <X />
@@ -79,7 +81,9 @@ export default function Layout({
             </div>
             <div className="shop-title">
               <strong>{shop.name}</strong>
-              <small>{shop.role === "owner" ? "Ägare" : "Medlem"}</small>
+              <small>
+                {shop.role === "owner" ? tr("Ägare") : tr("Medlem")}
+              </small>
             </div>
             <ChevronsUpDown size={16} />
           </button>
@@ -107,12 +111,13 @@ export default function Layout({
                   setMobile(false);
                 }}
               >
-                <Plus size={16} /> Skapa butik
+                <Plus size={16} />
+                {tr(" Skapa butik")}
               </button>
             </div>
           )}
         </div>
-        <nav aria-label="Huvudmeny">
+        <nav aria-label={tr("Huvudmeny")}>
           {nav
             .filter(([key]) => pageEnabled(shop, key))
             .map(([key, label, Icon]) => (
@@ -123,7 +128,7 @@ export default function Layout({
                 aria-current={page === key ? "page" : undefined}
               >
                 <Icon size={19} />
-                {label}
+                {tr(label)}
               </button>
             ))}
         </nav>
@@ -131,17 +136,17 @@ export default function Layout({
           <div className="demo-box">
             <Sparkles size={17} />
             <div>
-              <strong>Demoläge</strong>
-              <small>Data återställs vid serveromstart.</small>
+              <strong>{tr("Demoläge")}</strong>
+              <small>{tr("Data återställs vid serveromstart.")}</small>
             </div>
           </div>
           <div className="user-box">
             <span className="user-avatar">{user.name[0]?.toUpperCase()}</span>
             <div>
               <strong>{user.name}</strong>
-              <small>{user.demo ? "Demokonto" : "Testkonto"}</small>
+              <small>{user.demo ? tr("Demokonto") : tr("Testkonto")}</small>
             </div>
-            <Button variant="icon" aria-label="Logga ut" onClick={logout}>
+            <Button variant="icon" aria-label={tr("Logga ut")} onClick={logout}>
               <LogOut size={18} />
             </Button>
           </div>
@@ -150,7 +155,7 @@ export default function Layout({
       {mobile && (
         <button
           className="nav-overlay"
-          aria-label="Stäng meny"
+          aria-label={tr("Stäng meny")}
           onClick={() => setMobile(false)}
         />
       )}
@@ -160,23 +165,23 @@ export default function Layout({
             <Button
               variant="icon"
               className="mobile-menu"
-              aria-label="Öppna meny"
+              aria-label={tr("Öppna meny")}
               onClick={() => setMobile(true)}
             >
               <Menu size={23} />
             </Button>
             <span className="breadcrumb">
               {shop.name} <ChevronDown size={13} className="breadcrumb-arrow" />{" "}
-              <strong>{nav.find((n) => n[0] === page)?.[1]}</strong>
+              <strong>{tr(nav.find((n) => n[0] === page)?.[1])}</strong>
             </span>
           </div>
           <div className="topbar-end">
             <span className="currency-badge">{shop.currency}</span>
             <button
               className="top-avatar"
-              title="Butiksinställningar"
+              title={tr("Butiksinställningar")}
               onClick={() => choose("settings")}
-              aria-label="Butiksinställningar"
+              aria-label={tr("Butiksinställningar")}
             >
               {shop.logo ? (
                 <img src={shop.logo} alt="" />

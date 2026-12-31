@@ -1,3 +1,4 @@
+import { useTranslation } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { Flower2, X } from "lucide-react";
 import { api } from "./api";
@@ -33,6 +34,7 @@ const summary = (shop) =>
     ]),
   );
 export default function App() {
+  const { t: tr, setLanguage } = useTranslation();
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN) || ""),
     [user, setUser] = useState(null),
     [shops, setShops] = useState([]),
@@ -73,6 +75,7 @@ export default function App() {
     sessionStorage.setItem(TOKEN, result.token);
     setToken(result.token);
     setUser(result.user);
+    setLanguage(result.user.language);
     setShops(result.shops);
     choose(
       result.shops.find((s) => s.id === sessionStorage.getItem(SHOP))?.id ||
@@ -87,6 +90,7 @@ export default function App() {
     api("/me", { token, signal: controller.signal })
       .then((result) => {
         setUser(result.user);
+        setLanguage(result.user.language);
         setShops(result.shops);
         choose(
           result.shops.find((s) => s.id === sessionStorage.getItem(SHOP))?.id ||
@@ -172,6 +176,25 @@ export default function App() {
       setBusy(false);
     }
   }
+  // Uppdatera bara den egna kontopreferensen. Butikens data berörs inte.
+  async function saveLanguage(language) {
+    const currentToken = token;
+    try {
+      const result = await api("/me/language", {
+        token,
+        method: "PATCH",
+        body: { language },
+      });
+      if (activeToken.current === currentToken) {
+        setUser(result.user);
+        setLanguage(result.user.language);
+      }
+    } catch (err) {
+      if (err.status === 401 && activeToken.current === currentToken)
+        logoutLocal();
+      throw err;
+    }
+  }
   function logout() {
     if (locked.current) return;
     api("/auth/logout", { token, method: "POST" }).catch(() => {});
@@ -179,10 +202,10 @@ export default function App() {
   }
   const errorBanner = error && (
     <div className="error global-error" role="alert">
-      <span>{error}</span>
+      <span>{tr(error)}</span>
       <Button
         variant="icon"
-        aria-label="Stäng felmeddelande"
+        aria-label={tr("Stäng felmeddelande")}
         onClick={() => setError("")}
       >
         <X size={17} />
@@ -196,7 +219,9 @@ export default function App() {
     return (
       <div className="loading-screen" data-theme="sage">
         <Flower2 size={35} />
-        <h2>{error ? "Kunde inte öppna arbetsytan" : "Laddar arbetsytan…"}</h2>
+        <h2>
+          {error ? tr("Kunde inte öppna arbetsytan") : tr("Laddar arbetsytan…")}
+        </h2>
         {errorBanner}
         {error && (
           <Button
@@ -205,11 +230,11 @@ export default function App() {
               setRetry((s) => s + 1);
             }}
           >
-            Försök igen
+            {tr("Försök igen")}
           </Button>
         )}
         <Button variant="secondary" onClick={logout}>
-          Logga ut
+          {tr("Logga ut")}
         </Button>
       </div>
     );
@@ -232,7 +257,7 @@ export default function App() {
       {errorBanner}
       {busy && (
         <div className="saving-indicator" role="status">
-          Sparar…
+          {tr("Sparar…")}
         </div>
       )}
       <Page
@@ -241,6 +266,7 @@ export default function App() {
         user={user}
         navigate={navigate}
         mutate={mutate}
+        saveLanguage={saveLanguage}
       />
       {newShop && (
         <Onboarding create={create} onClose={() => setNewShop(false)} />

@@ -1,3 +1,4 @@
+import { defaultLanguage, isLanguage, translate } from "../shared/i18n.js";
 // Testdata och enkel affärslogik. Varje butik är ett separat objekt i arbetsminnet.
 import {
   randomUUID,
@@ -15,6 +16,10 @@ import {
   moduleEnabled,
 } from "../shared/workspace.js";
 
+function validateLanguage(language = defaultLanguage) {
+  if (!isLanguage(language)) fail("Ogiltigt språk.");
+  return language;
+}
 export const themes = ["rose", "sage", "lavender", "ocean", "amber"];
 export const currencies = ["SEK", "EUR", "USD", "GBP", "NOK", "DKK"];
 export const id = () => randomUUID();
@@ -103,6 +108,7 @@ export function newShop(
   theme = "sage",
   options = {},
 ) {
+  const tr = (value) => translate(owner.language ?? defaultLanguage, value);
   const template = templates.find(
     (item) => item.id === (options.template ?? "artist-alley"),
   );
@@ -126,10 +132,13 @@ export function newShop(
     modules,
     dashboard,
     members: [{ userId: owner.id, role: "owner" }],
-    categories: choices(template.categories),
+    categories: choices(template.categories.map(tr)),
     makers: choices([owner.name]),
     payments: choices(
-      currency === "SEK" ? ["Swish", "Kort", "Kontant"] : ["Kort", "Kontant"],
+      (currency === "SEK"
+        ? ["Swish", "Kort", "Kontant"]
+        : ["Kort", "Kontant"]
+      ).map(tr),
     ),
     inventory: [],
     sales: [],
@@ -151,6 +160,7 @@ const relativeDay = (offset) => {
 };
 export const timestamp = () => new Date().toISOString();
 function seedShop(owner, alternate = false) {
+  const tr = (value) => translate(owner.language ?? defaultLanguage, value);
   const shop = newShop(
     alternate ? "Fern & Paper" : "Studio Mallow",
     owner,
@@ -158,11 +168,13 @@ function seedShop(owner, alternate = false) {
     alternate ? "lavender" : "sage",
   );
   shop.description = alternate
-    ? "Illustrationer och små pappersskatter"
-    : "Små handgjorda skatter till Artist Alley";
+    ? tr("Illustrationer och små pappersskatter")
+    : tr("Små handgjorda skatter till Artist Alley");
   shop.makers = choices(alternate ? ["Alex"] : ["Moa", "Sam", "Moa & Sam"]);
   shop.payments = choices(
-    alternate ? ["Kort", "Kontant"] : ["Swish", "Kort", "Kontant"],
+    alternate
+      ? [tr("Kort"), tr("Kontant")]
+      : ["Swish", tr("Kort"), tr("Kontant")],
   );
   const items = alternate
     ? [
@@ -196,37 +208,37 @@ function seedShop(owner, alternate = false) {
   shop.events = [
     {
       id: id(),
-      name: alternate ? "Spring Art Market" : "Artist Alley – Vårmarknad",
+      name: alternate ? "Spring Art Market" : tr("Artist Alley – Vårmarknad"),
       date: relativeDay(18),
       location: alternate ? "Malmö" : "Göteborg",
-      description: "Bord, display och nya produkter.",
+      description: tr("Bord, display och nya produkter."),
     },
     {
       id: id(),
-      name: alternate ? "Illustration Fair" : "Sommarcon",
+      name: alternate ? "Illustration Fair" : tr("Sommarcon"),
       date: relativeDay(62),
       location: "Stockholm",
-      description: "Förbered sortimentet.",
+      description: tr("Förbered sortimentet."),
     },
   ];
   shop.tasks = [
     {
       id: id(),
-      name: "Packa produkter",
+      name: tr("Packa produkter"),
       date: shop.events[0].date,
       makerId: shop.makers[0].id,
       done: false,
     },
     {
       id: id(),
-      name: "Skriv ut prislappar",
+      name: tr("Skriv ut prislappar"),
       date: shop.events[0].date,
       makerId: shop.makers.at(-1).id,
       done: true,
     },
     {
       id: id(),
-      name: "Kontrollera betalningar",
+      name: tr("Kontrollera betalningar"),
       date: shop.events[0].date,
       makerId: null,
       done: false,
@@ -235,8 +247,10 @@ function seedShop(owner, alternate = false) {
   shop.commissions = [
     {
       id: id(),
-      name: alternate ? "Personlig illustration" : "Specialbeställd kanin",
-      details: "Pastelltoner, enligt önskemål.",
+      name: alternate
+        ? tr("Personlig illustration")
+        : tr("Specialbeställd kanin"),
+      details: tr("Pastelltoner, enligt önskemål."),
       priceCents: alternate ? 4500 : 45000,
       makerId: shop.makers[0].id,
       status: "working",
@@ -244,8 +258,8 @@ function seedShop(owner, alternate = false) {
     },
     {
       id: id(),
-      name: "Matchande nyckelringar",
-      details: "Två stycken.",
+      name: tr("Matchande nyckelringar"),
+      details: tr("Två stycken."),
       priceCents: alternate ? 2200 : 22000,
       makerId: shop.makers[0].id,
       status: "new",
@@ -267,7 +281,7 @@ function seedShop(owner, alternate = false) {
   shop.archives = [
     {
       id: id(),
-      name: alternate ? "Winter Art Fair" : "Vintermarknaden",
+      name: alternate ? "Winter Art Fair" : tr("Vintermarknaden"),
       date: relativeDay(-23),
       currency: shop.currency,
       sales: sold,
@@ -284,7 +298,8 @@ export function createStore() {
     const salt = randomBytes(16).toString("hex");
     return { salt, hash: scryptSync(password, salt, 64).toString("hex") };
   }
-  function account(name, email, password) {
+  function account(name, email, password, language) {
+    language = validateLanguage(language);
     name = string(name, "Namn", 80);
     email = string(email, "E-post", 150).toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
@@ -301,13 +316,14 @@ export function createStore() {
       id: id(),
       name,
       email,
+      language,
       ...passwordHash(password),
       demo: false,
     };
     return user;
   }
   function register(body) {
-    const user = account(body.name, body.email, body.password);
+    const user = account(body.name, body.email, body.password, body.language);
     // Nya konton skapar sin butik efter registrering i onboarding.
     // Äldre API-klienter kan fortfarande skicka shopName för en standardbutik.
     const shop =
@@ -329,9 +345,10 @@ export function createStore() {
       fail("Kontrollera valuta och tema.");
     return newShop(name, user, currency, theme, options);
   }
-  function demo() {
+  function demo(body = {}) {
+    const language = validateLanguage(body.language);
     // Varje demoinloggning får egna kopior. Andra användare kan inte läsa eller ändra dem.
-    const user = { id: id(), name: "Alex", email: "", demo: true };
+    const user = { id: id(), name: "Alex", email: "", demo: true, language };
     users.set(user.id, user);
     for (const alternate of [false, true]) {
       const shop = seedShop(user, alternate);
@@ -359,7 +376,19 @@ export function createStore() {
     return session(user);
   }
   function safeUser(user) {
-    return { id: user.id, name: user.name, email: user.email, demo: user.demo };
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      demo: user.demo,
+      language: user.language ?? defaultLanguage,
+    };
+  }
+  // Kontoinställningen tillhör den inloggade användaren, inte en butik eller en roll.
+  function updateLanguage(user, language) {
+    if (language === undefined) fail("Ogiltigt språk.");
+    user.language = validateLanguage(language);
+    return safeUser(user);
   }
   function myShops(user) {
     return [...shops.values()]
@@ -434,6 +463,7 @@ export function createStore() {
     demo,
     login,
     safeUser,
+    updateLanguage,
     myShops,
     authenticate,
     access,

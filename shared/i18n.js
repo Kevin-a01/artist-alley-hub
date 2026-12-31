@@ -1,0 +1,497 @@
+// Svenska texter används som nycklar för att koden ska vara lätt att söka i.
+// Engelska är standard. Lägg till fler språk här när tjänsten växer.
+export const languages = [
+  { id: "en", label: "English", locale: "en-GB" },
+  { id: "sv", label: "Svenska", locale: "sv-SE" },
+];
+export const defaultLanguage = "en";
+export const isLanguage = (value) => languages.some(({ id }) => id === value);
+export const localeFor = (language) =>
+  (languages.find(({ id }) => id === language) ?? languages[0]).locale;
+
+// Översätt endast systemtexter och förslag, aldrig användarens produktnamn eller anteckningar.
+export const english = {
+  "Ditt kreativa företags workspace":
+    "The workspace for your creative business",
+  "Mer tid att skapa.": "More time to create.",
+  "Mindre tid att räkna.": "Less time counting.",
+  "Samla produkter, konvent, försäljning och specialbeställningar i en arbetsyta som känns som din egen butik.":
+    "Bring products, conventions, sales and commissions together in a workspace that feels like your own shop.",
+  Försäljning: "Sales",
+  "Registrera på konvent": "Record sales at conventions",
+  "Planera nästa kollektion": "Plan your next collection",
+  "Håll koll på events": "Keep track of events",
+  "Din butik": "Your shop",
+  "Egna färger och makers": "Your own colours and makers",
+  "Skapat för Artist Alley · Demo utan betalningar":
+    "Built for Artist Alley · Demo without payments",
+  "Välkommen tillbaka": "Welcome back",
+  "Skapa ditt konto": "Create your account",
+  "Logga in på ditt testkonto eller prova en exempelbutik.":
+    "Sign in to your test account or try a sample shop.",
+  "Skapa ett testkonto och välj sedan hur din butik ska fungera.":
+    "Create a test account, then choose how your shop works.",
+  "Prova demo": "Try demo",
+  "eller med testkonto": "or use a test account",
+  "Ditt namn": "Your name",
+  "E-post": "Email",
+  Lösenord: "Password",
+  "Använd ett testlösenord": "Use a test password",
+  "Laddar…": "Loading…",
+  "Logga in": "Sign in",
+  "Skapa testkonto": "Create test account",
+  "Inget konto än?": "Don't have an account?",
+  "Har du ett konto?": "Already have an account?",
+  "Skapa konto": "Create account",
+  "Testmiljö: använd inte riktiga lösenord eller personuppgifter.":
+    "Test environment: do not use real passwords or personal information.",
+  Språk: "Language",
+  Kontoinställningar: "Account settings",
+  "Välj språk för ditt konto. Det påverkar inte andra medlemmar i butiken.":
+    "Choose your account language. It does not affect other shop members.",
+  "Språket har sparats.": "Language saved.",
+  "Kunde inte spara språket.": "Could not save your language.",
+  "Nytt event": "New event",
+  "Ny uppgift": "New task",
+  Namn: "Name",
+  Datum: "Date",
+  Plats: "Location",
+  Beskrivning: "Description",
+  "Tilldela maker": "Assign maker",
+  "Ingen tilldelning": "Unassigned",
+  "Ta bort posten?": "Delete this item?",
+  Kalender: "Calendar",
+  "Planera konvent och checklistor inför nästa event.":
+    "Plan conventions and checklists for your next event.",
+  "Föregående månad": "Previous month",
+  Idag: "Today",
+  "Nästa månad": "Next month",
+  Mån: "Mon",
+  Tis: "Tue",
+  Ons: "Wed",
+  Tor: "Thu",
+  Fre: "Fri",
+  Lör: "Sat",
+  Sön: "Sun",
+  "uppg.": "tasks",
+  "Nytt event för dagen": "New event for this day",
+  "Ta bort": "Delete",
+  "Inga event": "No events",
+  Checklista: "Checklist",
+  "Inga uppgifter": "No tasks",
+  "Lägg till uppgift": "Add task",
+  "Kommande event": "Upcoming events",
+  "Inga kommande event": "No upcoming events",
+  Ny: "New",
+  Pågår: "In progress",
+  Klar: "Done",
+  Arkiverad: "Archived",
+  "Redigera commission": "Edit commission",
+  "Ny commission": "New commission",
+  Beställning: "Commission",
+  "Pris (": "Price (",
+  "Håll koll på specialbeställningar från idé till färdig produkt.":
+    "Track commissions from idea to finished product.",
+  "Aktiva beställningar": "Active commissions",
+  "Ej arkiverade": "Not archived",
+  Klara: "Completed",
+  "Redo att arkiveras": "Ready to archive",
+  Beställningsvärde: "Commission value",
+  "Aktiva commissions": "Active commissions",
+  "Aktiva (": "Active (",
+  "Arkiverade (": "Archived (",
+  Redigera: "Edit",
+  "Ta bort beställningen?": "Delete this commission?",
+  "Ingen beskrivning": "No description",
+  "Status för": "Status for",
+  "Arkivera beställning": "Archive commission",
+  "Inga beställningar": "No commissions",
+  "Ny försäljning": "New sale",
+  "Öppna Inventory": "Open inventory",
+  "Planera event": "Plan event",
+  "Hej,": "Hi,",
+  "Här är din kreativa arbetsyta.": "Here's your creative workspace.",
+  "Anpassa arbetsytan": "Customise workspace",
+  "Din överblick är tom": "Your overview is empty",
+  "Aktivera funktioner och välj vilka kort som ska visas i Inställningar.":
+    "Enable features and choose which cards to display in Settings.",
+  "Butiksägaren kan välja vilka kort som ska visas.":
+    "The shop owner can choose which cards to display.",
+  "Anpassa överblick": "Customise overview",
+  Lagervärde: "Inventory value",
+  "st i lager": "in stock",
+  "Kvar att tillverka": "Still to make",
+  st: "pcs",
+  "produkter med mål kvar": "products with outstanding goals",
+  "Aktiv försäljning": "Active sales",
+  "Ej arkiverad försäljning": "Unarchived sales",
+  "i beställningsvärde": "in commission value",
+  "Nästa event": "Next event",
+  "Plats inte angiven": "Location not specified",
+  "Planera inför eventet": "Prepare for the event",
+  "Vad händer härnäst?": "What's next?",
+  "Planera nästa konvent i kalendern.":
+    "Plan your next convention in the calendar.",
+  "Lägg till event": "Add event",
+  "dag kvar": "day left",
+  "dagar kvar": "days left",
+  av: "of",
+  klara: "done",
+  "Inga uppgifter ännu": "No tasks yet",
+  "Lägg till en packlista i kalendern.": "Add a packing list in the calendar.",
+  Tillverkningsplan: "Production plan",
+  "Ingen tillverkning kvar": "Nothing left to make",
+  "Lägg till ett måltal på en lagerprodukt.":
+    "Set a target quantity on an inventory product.",
+  "Senaste konvent": "Recent conventions",
+  Historik: "History",
+  "Arkiverade intäkter är försäljningsvärde, inte vinst.":
+    "Archived revenue is sales value, not profit.",
+  "Ingen historik ännu": "No history yet",
+  "Arkivera försäljningen efter ett konvent.":
+    "Archive your sales after a convention.",
+  "Tillbaka till historik": "Back to history",
+  Försäljningsvärde: "Sales value",
+  "Arkiverad försäljning": "Archived sales",
+  "Sålda produkter": "Products sold",
+  registreringar: "entries",
+  "Registrerade på försäljningarna": "Recorded on sales",
+  Försäljningsdetaljer: "Sales details",
+  "Fördelning per maker": "Breakdown by maker",
+  Betalsätt: "Payment methods",
+  "Se tillbaka på försäljningen från tidigare konvent.":
+    "Review sales from previous conventions.",
+  "Sök konvent": "Search conventions",
+  "sålda produkter": "products sold",
+  "Inga konvent i historiken": "No conventions in history",
+  "Arkivera en försäljning för att se den här.":
+    "Archive your sales to see them here.",
+  "Redigera produkt": "Edit product",
+  "Ny lagerprodukt": "New inventory product",
+  "Produktbild och tillverkningsmål är valfria.":
+    "Product images and production goals are optional.",
+  "Produktbild är valfri.": "Product image is optional.",
+  Produktnamn: "Product name",
+  "T.ex. Strawberry Sticker": "E.g. Strawberry Sticker",
+  "Produktgrupp (valfritt)": "Product group (optional)",
+  "Samma gruppnamn samlar varianter i inventory.":
+    "Use the same group name to organise variants in inventory.",
+  "T.ex. Garden friends": "E.g. Garden friends",
+  Kategori: "Category",
+  "Ingen kategori": "No category",
+  "Ingen maker": "No maker",
+  "Antal i lager": "Quantity in stock",
+  "Sätt ett tillverkningsmål": "Set a production goal",
+  "Önskat antal i lager": "Target stock quantity",
+  "Spara produkt": "Save product",
+  "Ta bort produkten?": "Delete this product?",
+  "Produkter, varianter och tillverkningsmål.":
+    "Products, variants and production goals.",
+  "Produkter, varianter och lagersaldo.":
+    "Products, variants and stock levels.",
+  "Ny produkt": "New product",
+  produkter: "products",
+  "Pris × lagersaldo": "Price × stock quantity",
+  "Utifrån era lagermål": "Based on your stock goals",
+  "Sök produkter": "Search products",
+  "Sök produkt eller grupp": "Search product or group",
+  "Alla kategorier": "All categories",
+  "Alla makers": "All makers",
+  Lagerstatus: "Stock status",
+  "Alla produkter": "All products",
+  "Slut i lager": "Out of stock",
+  "Finns i lager": "In stock",
+  "I lager": "In stock",
+  Minska: "Decrease",
+  Öka: "Increase",
+  "Inga produkter hittades": "No products found",
+  "Ändra filter eller lägg till en ny produkt.":
+    "Change the filters or add a new product.",
+  Funktioner: "Features",
+  Utseende: "Appearance",
+  Sammanfattning: "Summary",
+  "Ange ett butiksnamn.": "Enter a shop name.",
+  "Steg i konfigureringen": "Setup steps",
+  "Berätta om din butik": "Tell us about your shop",
+  "Välj en mall så får du passande kategorier och rekommenderade funktioner.":
+    "Choose a template for suggested categories and features.",
+  Butiksnamn: "Shop name",
+  "Min kreativa studio": "My creative studio",
+  Valuta: "Currency",
+  "Vad vill du arbeta med?": "What would you like to work with?",
+  "Vi har föreslagit funktioner utifrån mallen. Ändra fritt, även efter att butiken skapats.":
+    "We've suggested features based on your template. Change them freely, even after creating your shop.",
+  "Tillverkningsmål kräver Inventory. Överblick och Inställningar finns alltid.":
+    "Production goals require Inventory. Overview and Settings are always available.",
+  "Gör arbetsytan till din egen": "Make the workspace your own",
+  "Välj ett färgtema. Du kan lägga till din logga och anpassa temat senare.":
+    "Choose a colour theme. You can add your logo and customise the theme later.",
+  "Din arbetsyta är nästan klar": "Your workspace is almost ready",
+  "Kontrollera dina val innan du skapar butiken.":
+    "Review your choices before creating your shop.",
+  "Aktiva funktioner": "Active features",
+  "Inga extra funktioner valda.": "No extra features selected.",
+  "Föreslagna produktkategorier": "Suggested product categories",
+  "Inga förvalda kategorier.": "No preset categories.",
+  "Butiken börjar utan exempelprodukter eller försäljningar. Alla val kan anpassas i Inställningar.":
+    "Your shop starts without sample products or sales. All choices can be customised in Settings.",
+  Tillbaka: "Back",
+  "Skapa arbetsyta": "Create workspace",
+  Fortsätt: "Continue",
+  "Skapar…": "Creating…",
+  "Skapa en ny butik": "Create a new shop",
+  "Logga ut": "Sign out",
+  "Skapa din arbetsyta": "Create your workspace",
+  "Demoläge – data sparas tills servern startas om.":
+    "Demo mode – data is retained until the server restarts.",
+  Produkt: "Product",
+  Antal: "Quantity",
+  Belopp: "Amount",
+  Åtgärd: "Action",
+  Ångra: "Undo",
+  "Välj från Inventory": "Choose from inventory",
+  "Välj en produkt för att fylla i försäljningen.":
+    "Choose a product to fill in the sale.",
+  "i lager": "in stock",
+  "Inga produkter i lager": "No products in stock",
+  "Arkivera försäljning": "Archive sales",
+  "Flyttar aktiva försäljningar till historiken. Lagersaldot ändras inte igen.":
+    "Moves active sales to history. Stock levels are not changed again.",
+  "Konvent eller tillfälle": "Convention or occasion",
+  "försäljningar ·": "sales ·",
+  Arkivera: "Archive",
+  "Registrera köp och arkivera när ni är klara.":
+    "Record sales and archive them when you're finished.",
+  "Aktivera Historik för att visa arkiverade köp.":
+    "Enable History to view archived sales.",
+  "Ej arkiverat": "Not archived",
+  "Anpassas i inställningar": "Customised in settings",
+  "Aktivt konvent": "Active convention",
+  "Inget aktivt konvent": "No active convention",
+  "st kvar i lager": "left in stock",
+  "Byt till fritext": "Switch to manual entry",
+  "Skriv produktnamn": "Enter product name",
+  "Registrera försäljning": "Record sale",
+  "Sök försäljning": "Search sales",
+  "Ångra försäljningen och återställ eventuellt lagersaldo?":
+    "Undo the sale and restore stock if applicable?",
+  Föregående: "Previous",
+  Nästa: "Next",
+  "Inga försäljningar": "No sales",
+  "Registrera en produkt från formuläret.": "Record a sale using the form.",
+  Betalningsöversikt: "Payment overview",
+  "Ta bort alternativ": "Remove option",
+  "Lägg till alternativ": "Add option",
+  Inställningar: "Settings",
+  "Gör arbetsytan till er egen butik.": "Make the workspace your own shop.",
+  "Du är medlem. Endast butiksägaren kan ändra butikens inställningar.":
+    "You are a member. Only the shop owner can change shop settings.",
+  Inställningsavsnitt: "Settings sections",
+  "Profil & utseende": "Profile & appearance",
+  "Funktioner & överblick": "Features & overview",
+  Anpassning: "Customisation",
+  Butiksprofil: "Shop profile",
+  "Startmall:": "Starting template:",
+  "Butikslogga (valfritt)": "Shop logo (optional)",
+  "Valutan är låst eftersom butiken har ekonomiska poster.":
+    "Currency is locked because the shop has financial records.",
+  Färgtema: "Colour theme",
+  Förhandsvisning: "Preview",
+  "Välj funktioner för hela butiken. Avstängda funktioner döljs och data finns kvar när du aktiverar dem igen.":
+    "Choose features for the entire shop. Disabled features are hidden and their data is retained when you re-enable them.",
+  "Tillverkningsmål kräver Inventory. Du kan fortfarande arkivera försäljning om Historik är avstängd, men behöver aktivera Historik för att se arkivet.":
+    "Production goals require Inventory. You can still archive sales when History is disabled, but must enable History to view the archive.",
+  "Välj vilka kort och sammanfattningar du vill se. Det påverkar inte vilka funktioner ni kan använda.":
+    "Choose which cards and summaries to display. This does not affect which features you can use.",
+  Kategorier: "Categories",
+  "Ändra produktkategorier för er butik.":
+    "Change product categories for your shop.",
+  "Namn på säljare, kreatörer eller gemensamma makers.":
+    "Names of sellers, creators or shared makers.",
+  "De betalsätt ni tar emot under event.":
+    "Payment methods you accept at events.",
+  "Inställningarna har sparats.": "Settings saved.",
+  "Spara inställningar": "Save settings",
+  "Butikens medlemmar": "Shop members",
+  "Testa samarbete genom att lägga till ett befintligt testkonto. Ingen e-post skickas.":
+    "Try collaborating by adding an existing test account. No email is sent.",
+  Demokonto: "Demo account",
+  Ägare: "Owner",
+  Medlem: "Member",
+  "Ta bort medlemskapet?": "Remove this member?",
+  "E-post för testkonto": "Test account email",
+  "Lägg till medlem": "Add member",
+  Överblick: "Overview",
+  "Stäng meny": "Close menu",
+  "Skapa butik": "Create shop",
+  Huvudmeny: "Main menu",
+  Demoläge: "Demo mode",
+  "Data återställs vid serveromstart.": "Data resets when the server restarts.",
+  Testkonto: "Test account",
+  "Öppna meny": "Open menu",
+  Butiksinställningar: "Shop settings",
+  "Välj…": "Choose…",
+  Stäng: "Close",
+  Spara: "Save",
+  Avbryt: "Cancel",
+  "Ingen bild": "No image",
+  "Produktbild (valfritt)": "Product image (optional)",
+  "Ta bort bild": "Remove image",
+  kvar: "left",
+  "Målet nått": "Goal reached",
+  Tillverkningsmål: "Production goals",
+  "Aktivera modulen först": "Enable the feature first",
+  "Vänta tills ändringen har sparats.": "Wait until the change has been saved.",
+  "Stäng felmeddelande": "Close error message",
+  "Kunde inte öppna arbetsytan": "Could not open the workspace",
+  "Laddar arbetsytan…": "Loading workspace…",
+  "Försök igen": "Try again",
+  "Sparar…": "Saving…",
+  Salvia: "Sage",
+  Rosé: "Rose",
+  Lavendel: "Lavender",
+  Havsblå: "Ocean blue",
+  Terrakotta: "Terracotta",
+  "Registrera köp och arkivera konvent.":
+    "Record sales and archive conventions.",
+  "Planera hur många produkter du behöver tillverka.":
+    "Plan how many products you need to make.",
+  "Event, deadlines och checklistor.": "Events, deadlines and checklists.",
+  "Hantera specialbeställningar.": "Manage commissions.",
+  "Visa arkiverade försäljningar.": "View archived sales.",
+  "Kvar att tillverka och tillverkningsplan":
+    "Still to make and production plan",
+  "Prints, stickers och merchandise på konvent.":
+    "Prints, stickers and merchandise at conventions.",
+  Övrigt: "Other",
+  "Hantverk, marknader och handgjorda kollektioner.":
+    "Crafts, markets and handmade collections.",
+  Smycken: "Jewellery",
+  Textil: "Textiles",
+  Dekoration: "Decor",
+  Accessoarer: "Accessories",
+  "Illustrationer och kreativa uppdrag på beställning.":
+    "Illustrations and creative work on commission.",
+  Digitalt: "Digital",
+  Traditionellt: "Traditional",
+  Specialbeställningar: "Custom orders",
+  "Egen arbetsyta": "Custom workspace",
+  "Börja tomt och välj funktioner själv.":
+    "Start from scratch and choose your own features.",
+  Kort: "Card",
+  Kontant: "Cash",
+  "Illustrationer och små pappersskatter":
+    "Illustrations and little paper treasures",
+  "Små handgjorda skatter till Artist Alley":
+    "Little handmade treasures for Artist Alley",
+  "Artist Alley – Vårmarknad": "Artist Alley – Spring Market",
+  "Bord, display och nya produkter.": "Table, display and new products.",
+  Sommarcon: "Summer Con",
+  "Förbered sortimentet.": "Prepare the product range.",
+  "Packa produkter": "Pack products",
+  "Skriv ut prislappar": "Print price labels",
+  "Kontrollera betalningar": "Check payments",
+  "Personlig illustration": "Personal illustration",
+  "Specialbeställd kanin": "Custom bunny",
+  "Pastelltoner, enligt önskemål.": "Pastel colours, as requested.",
+  "Matchande nyckelringar": "Matching keychains",
+  "Två stycken.": "Two pieces.",
+  Vintermarknaden: "Winter Market",
+  Okänd: "Unknown",
+  // Felmeddelanden från klient och API.
+  "Ange ett giltigt pris.": "Enter a valid price.",
+  "Priset är för högt.": "The price is too high.",
+  "Ange ett giltigt heltal.": "Enter a valid whole number.",
+  "Antalet är ogiltigt.": "The quantity is invalid.",
+  "Välj JPG, PNG eller WebP (max 1 MB).":
+    "Choose a JPG, PNG or WebP image (max 1 MB).",
+  "Kunde inte nå API:t.": "Could not reach the API.",
+  "Välj ett giltigt datum.": "Choose a valid date.",
+  "Välj en PNG-, JPG- eller WebP-bild på högst 1 MB.":
+    "Choose a PNG, JPG or WebP image up to 1 MB.",
+  "Posten finns inte.": "The item does not exist.",
+  "Ogiltiga funktionsinställningar.": "Invalid feature settings.",
+  "Tillverkningsmål kräver Inventory.": "Production goals require Inventory.",
+  "Välj en giltig butiksmall.": "Choose a valid shop template.",
+  "Ange en giltig e-postadress.": "Enter a valid email address.",
+  "Lösenordet behöver vara 8–128 tecken.": "Password must be 8–128 characters.",
+  "E-postadressen används redan.": "The email address is already in use.",
+  "Kontrollera valuta och tema.": "Check the currency and theme.",
+  "Fel e-postadress eller lösenord.": "Incorrect email or password.",
+  "Logga in igen.": "Please sign in again.",
+  "Butiken finns inte eller är inte tillgänglig.":
+    "The shop does not exist or is unavailable.",
+  "Testkontot finns inte. Be personen skapa ett konto först.":
+    "The test account does not exist. Ask the person to create an account first.",
+  "Personen tillhör redan butiken.": "This person already belongs to the shop.",
+  "Tillverkningsmål är avstängt.": "Production goals are disabled.",
+  "Inventory är avstängt.": "Inventory is disabled.",
+  "Det finns inte tillräckligt i lager.": "There is not enough stock.",
+  "Kontrollera tema och valuta.": "Check the theme and currency.",
+  "Valutan kan inte ändras när butiken har sparade produkter eller försäljningar.":
+    "Currency cannot be changed when the shop has saved products or sales.",
+  "Inställningslistan är ogiltig.": "The settings list is invalid.",
+  "Ogiltigt alternativ.": "Invalid option.",
+  "Namnen måste vara unika.": "Names must be unique.",
+  "Flytta produkter från kategorin innan du tar bort den.":
+    "Move products out of the category before removing it.",
+  "Byt maker på berörda produkter först.":
+    "Change the maker of affected products first.",
+  "Byt maker på tilldelade uppgifter och commissions först.":
+    "Change the maker on assigned tasks and commissions first.",
+  "Endast butiksägaren kan ändra inställningar.":
+    "Only the shop owner can change settings.",
+  "Medlemmen kan inte tas bort.": "The member cannot be removed.",
+  "Funktionen är avstängd.": "The feature is disabled.",
+  "Lagersaldot har ändrats. Öppna produkten igen.":
+    "Stock levels have changed. Open the product again.",
+  "Arkivera eller ångra aktiva försäljningar för produkten först.":
+    "Archive or undo active sales for the product first.",
+  "Arkivera den aktiva försäljningen innan du byter konvent.":
+    "Archive active sales before switching conventions.",
+  "Det finns inga försäljningar att arkivera.":
+    "There are no sales to archive.",
+  "Avsluta den aktiva försäljningen först.": "Finish active sales first.",
+  "Ogiltig uppgift.": "Invalid task.",
+  "Ogiltig status.": "Invalid status.",
+  "Markera beställningen som klar först.": "Mark the commission as done first.",
+  "Något gick fel i servern.": "Something went wrong on the server.",
+  "API-routen finns inte.": "The API route does not exist.",
+  "Ogiltigt språk.": "Invalid language.",
+  Pris: "Price",
+  Produktgrupp: "Product group",
+  kategori: "category",
+  betalsätt: "payment method",
+  Ändring: "Change",
+  "Nytt lagerantal": "New stock quantity",
+  "Återställt lagersaldo": "Restored stock quantity",
+  Eventnamn: "Event name",
+  Uppgift: "Task",
+  "Failed to fetch": "Could not reach the API.",
+};
+
+// Bevara blanksteg runt textfragment (t.ex. antal + " st").
+export function translate(language, value) {
+  if (typeof value !== "string") return value;
+  const key = value.trim();
+  if (!key) return value;
+  if (language === "sv")
+    return key === "Failed to fetch" ? "Kunde inte nå API:t." : value;
+  let result = Object.hasOwn(english, key) ? english[key] : key;
+  // Valideringsfel innehåller ibland ett fältnamn (t.ex. "Pris är ogiltigt.").
+  if (key.endsWith(" är ogiltigt.") && !Object.hasOwn(english, key)) {
+    const field = key.slice(0, -" är ogiltigt.".length);
+    result = translate(language, field) + " is invalid.";
+  } else if (
+    key.startsWith("Välj ") &&
+    key.endsWith(".") &&
+    !Object.hasOwn(english, key)
+  ) {
+    result = "Choose " + translate(language, key.slice(5, -1)) + ".";
+  }
+  return (
+    value.slice(0, value.length - value.trimStart().length) +
+    result +
+    value.slice(value.trimEnd().length)
+  );
+}

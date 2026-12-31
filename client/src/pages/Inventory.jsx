@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n";
 import { moduleEnabled } from "../../../shared/workspace.js";
 import { useState } from "react";
 import {
@@ -35,6 +36,7 @@ import {
 } from "../utils";
 
 function ProductForm({ shop, item, onClose, mutate }) {
+  const { t: tr } = useTranslation();
   const production = moduleEnabled(shop, "production");
   const [values, setValues] = useState({
     name: item?.name ?? "",
@@ -64,11 +66,11 @@ function ProductForm({ shop, item, onClose, mutate }) {
   );
   return (
     <Modal
-      title={item ? "Redigera produkt" : "Ny lagerprodukt"}
+      title={item ? tr("Redigera produkt") : tr("Ny lagerprodukt")}
       subtitle={
         production
-          ? "Produktbild och tillverkningsmål är valfria."
-          : "Produktbild är valfri."
+          ? tr("Produktbild och tillverkningsmål är valfria.")
+          : tr("Produktbild är valfri.")
       }
       onClose={onClose}
     >
@@ -88,20 +90,20 @@ function ProductForm({ shop, item, onClose, mutate }) {
           }))
         }
       >
-        <Field label="Produktnamn">
+        <Field label={tr("Produktnamn")}>
           {input("name", {
             required: true,
             maxLength: 120,
-            placeholder: "T.ex. Strawberry Sticker",
+            placeholder: tr("T.ex. Strawberry Sticker"),
           })}
         </Field>
         <Field
-          label="Produktgrupp (valfritt)"
-          hint="Samma gruppnamn samlar varianter i inventory."
+          label={tr("Produktgrupp (valfritt)")}
+          hint={tr("Samma gruppnamn samlar varianter i inventory.")}
         >
           {input("group", {
             maxLength: 100,
-            placeholder: "T.ex. Garden friends",
+            placeholder: tr("T.ex. Garden friends"),
             list: "product-groups",
           })}
           <datalist id="product-groups">
@@ -113,10 +115,10 @@ function ProductForm({ shop, item, onClose, mutate }) {
           </datalist>
         </Field>
         <div className="form-grid">
-          <Field label="Kategori">
+          <Field label={tr("Kategori")}>
             <SelectOptions
               options={shop.categories}
-              blank="Ingen kategori"
+              blank={tr("Ingen kategori")}
               value={values.categoryId}
               onChange={(e) => update("categoryId", e.target.value)}
             />
@@ -124,21 +126,21 @@ function ProductForm({ shop, item, onClose, mutate }) {
           <Field label="Maker">
             <SelectOptions
               options={shop.makers}
-              blank="Ingen maker"
+              blank={tr("Ingen maker")}
               value={values.makerId}
               onChange={(e) => update("makerId", e.target.value)}
             />
           </Field>
         </div>
         <div className="form-grid">
-          <Field label={"Pris (" + shop.currency + ")"}>
+          <Field label={tr("Pris (") + shop.currency + ")"}>
             {input("price", {
               required: true,
               inputMode: "decimal",
               placeholder: "0",
             })}
           </Field>
-          <Field label="Antal i lager">
+          <Field label={tr("Antal i lager")}>
             {input("quantity", {
               required: true,
               type: "number",
@@ -150,7 +152,8 @@ function ProductForm({ shop, item, onClose, mutate }) {
         {production && (
           <div className="goal-box">
             <label className="checkbox-row">
-              <Target size={19} /> Sätt ett tillverkningsmål
+              <Target size={19} />
+              {tr(" Sätt ett tillverkningsmål")}
               <input
                 type="checkbox"
                 checked={values.hasGoal}
@@ -158,7 +161,7 @@ function ProductForm({ shop, item, onClose, mutate }) {
               />
             </label>
             {values.hasGoal && (
-              <Field label="Önskat antal i lager">
+              <Field label={tr("Önskat antal i lager")}>
                 {input("goal", {
                   required: true,
                   type: "number",
@@ -174,20 +177,24 @@ function ProductForm({ shop, item, onClose, mutate }) {
           onChange={(v) => update("image", v)}
         />
         <ErrorText message={form.error} />
-        <FormActions onClose={onClose} busy={form.busy} label="Spara produkt">
+        <FormActions
+          onClose={onClose}
+          busy={form.busy}
+          label={tr("Spara produkt")}
+        >
           {item && (
             <Button
               variant="danger"
               icon={Trash2}
               disabled={form.busy}
               onClick={() => {
-                if (window.confirm("Ta bort produkten?"))
+                if (window.confirm(tr("Ta bort produkten?")))
                   mutate("/inventory/" + item.id, "DELETE")
                     .then(onClose)
                     .catch(() => {});
               }}
             >
-              Ta bort
+              {tr("Ta bort")}
             </Button>
           )}
         </FormActions>
@@ -196,6 +203,7 @@ function ProductForm({ shop, item, onClose, mutate }) {
   );
 }
 export default function Inventory({ shop, mutate }) {
+  const { t: tr, locale } = useTranslation();
   const production = moduleEnabled(shop, "production");
   const [search, setSearch] = useState(""),
     [category, setCategory] = useState(""),
@@ -217,8 +225,8 @@ export default function Inventory({ shop, mutate }) {
     )
     .sort(
       (a, b) =>
-        (a.group || a.name).localeCompare(b.group || b.name, "sv") ||
-        a.name.localeCompare(b.name, "sv"),
+        (a.group || a.name).localeCompare(b.group || b.name, locale) ||
+        a.name.localeCompare(b.name, locale),
     );
   const adjust = (p, delta) =>
     mutate("/inventory/" + p.id + "/adjust", "POST", { delta }).catch(() => {});
@@ -229,33 +237,33 @@ export default function Inventory({ shop, mutate }) {
           <h1>Inventory</h1>
           <p>
             {production
-              ? "Produkter, varianter och tillverkningsmål."
-              : "Produkter, varianter och lagersaldo."}
+              ? tr("Produkter, varianter och tillverkningsmål.")
+              : tr("Produkter, varianter och lagersaldo.")}
           </p>
         </div>
         <Button icon={Plus} onClick={() => setEditing({})}>
-          Ny produkt
+          {tr("Ny produkt")}
         </Button>
       </div>
       <div className="stats-grid workspace-stats">
         <Stat
           icon={Package}
-          label="Antal i lager"
-          value={shop.inventory.reduce((s, p) => s + p.quantity, 0) + " st"}
-          detail={shop.inventory.length + " produkter"}
+          label={tr("Antal i lager")}
+          value={shop.inventory.reduce((s, p) => s + p.quantity, 0) + tr(" st")}
+          detail={shop.inventory.length + tr(" produkter")}
         />
         <Stat
           icon={Coins}
-          label="Lagervärde"
-          value={money(inventoryValue(shop.inventory), shop.currency)}
-          detail="Pris × lagersaldo"
+          label={tr("Lagervärde")}
+          value={money(inventoryValue(shop.inventory), shop.currency, locale)}
+          detail={tr("Pris × lagersaldo")}
         />
         {production && (
           <Stat
             icon={Target}
-            label="Kvar att tillverka"
-            value={totalRemaining(shop.inventory) + " st"}
-            detail="Utifrån era lagermål"
+            label={tr("Kvar att tillverka")}
+            value={totalRemaining(shop.inventory) + tr(" st")}
+            detail={tr("Utifrån era lagermål")}
             tone="accent"
           />
         )}
@@ -264,35 +272,37 @@ export default function Inventory({ shop, mutate }) {
         <label className="search">
           <Search size={18} />
           <input
-            aria-label="Sök produkter"
-            placeholder="Sök produkt eller grupp"
+            aria-label={tr("Sök produkter")}
+            placeholder={tr("Sök produkt eller grupp")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>
         <SelectOptions
-          aria-label="Kategori"
+          aria-label={tr("Kategori")}
           options={shop.categories}
-          blank="Alla kategorier"
+          blank={tr("Alla kategorier")}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
         />
         <SelectOptions
           aria-label="Maker"
           options={shop.makers}
-          blank="Alla makers"
+          blank={tr("Alla makers")}
           value={maker}
           onChange={(e) => setMaker(e.target.value)}
         />
         <select
-          aria-label="Lagerstatus"
+          aria-label={tr("Lagerstatus")}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         >
-          <option value="">Alla produkter</option>
-          {production && <option value="goals">Kvar att tillverka</option>}
-          <option value="empty">Slut i lager</option>
-          <option value="stock">Finns i lager</option>
+          <option value="">{tr("Alla produkter")}</option>
+          {production && (
+            <option value="goals">{tr("Kvar att tillverka")}</option>
+          )}
+          <option value="empty">{tr("Slut i lager")}</option>
+          <option value="stock">{tr("Finns i lager")}</option>
         </select>
       </div>
       {items.length ? (
@@ -302,7 +312,7 @@ export default function Inventory({ shop, mutate }) {
               <button
                 className="picture-button"
                 onClick={() => setEditing({ item: p })}
-                aria-label={"Redigera " + p.name}
+                aria-label={tr("Redigera ") + p.name}
               >
                 <ProductImage
                   product={p}
@@ -317,7 +327,7 @@ export default function Inventory({ shop, mutate }) {
                   </div>
                   <Button
                     variant="icon"
-                    aria-label={"Redigera " + p.name}
+                    aria-label={tr("Redigera ") + p.name}
                     onClick={() => setEditing({ item: p })}
                   >
                     <Pencil size={16} />
@@ -332,19 +342,20 @@ export default function Inventory({ shop, mutate }) {
                   </span>
                 </div>
                 <strong className="product-price">
-                  {money(p.priceCents, shop.currency)}
+                  {money(p.priceCents, shop.currency, locale)}
                 </strong>
                 <div className="stock-row">
                   <div>
-                    <small>I lager</small>
+                    <small>{tr("I lager")}</small>
                     <strong className={p.quantity === 0 ? "warn-text" : ""}>
-                      {p.quantity} st
+                      {p.quantity}
+                      {tr(" st")}
                     </strong>
                   </div>
                   <div className="stepper">
                     <Button
                       variant="icon"
-                      aria-label={"Minska " + p.name}
+                      aria-label={tr("Minska ") + p.name}
                       disabled={!p.quantity}
                       onClick={() => adjust(p, -1)}
                     >
@@ -352,7 +363,7 @@ export default function Inventory({ shop, mutate }) {
                     </Button>
                     <Button
                       variant="icon"
-                      aria-label={"Öka " + p.name}
+                      aria-label={tr("Öka ") + p.name}
                       onClick={() => adjust(p, 1)}
                     >
                       <Plus size={16} />
@@ -366,11 +377,11 @@ export default function Inventory({ shop, mutate }) {
         </div>
       ) : (
         <Empty
-          title="Inga produkter hittades"
-          detail="Ändra filter eller lägg till en ny produkt."
+          title={tr("Inga produkter hittades")}
+          detail={tr("Ändra filter eller lägg till en ny produkt.")}
           action={
             <Button icon={Plus} onClick={() => setEditing({})}>
-              Ny produkt
+              {tr("Ny produkt")}
             </Button>
           }
         />

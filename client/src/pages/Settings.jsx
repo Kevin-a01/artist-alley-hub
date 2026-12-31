@@ -1,3 +1,4 @@
+import { useTranslation, LanguageSelect } from "../i18n";
 import { useState } from "react";
 import {
   Palette,
@@ -25,6 +26,7 @@ import {
 } from "../components/WorkspaceOptions";
 import { templates } from "../../../shared/workspace.js";
 function OptionEditor({ options, onChange, title, detail }) {
+  const { t: tr } = useTranslation();
   return (
     <Panel title={title}>
       <p className="muted">{detail}</p>
@@ -46,7 +48,7 @@ function OptionEditor({ options, onChange, title, detail }) {
             />
             <Button
               variant="icon"
-              aria-label={"Ta bort alternativ " + (i + 1)}
+              aria-label={tr("Ta bort alternativ ") + (i + 1)}
               onClick={() => onChange(options.filter((_, j) => j !== i))}
             >
               <X size={18} />
@@ -58,13 +60,60 @@ function OptionEditor({ options, onChange, title, detail }) {
           icon={Plus}
           onClick={() => onChange([...options, { id: "", name: "" }])}
         >
-          Lägg till alternativ
+          {tr("Lägg till alternativ")}
         </Button>
       </div>
     </Panel>
   );
 }
-export default function Settings({ shop, mutate }) {
+// Alla konton, även medlemmar, får byta sitt eget språk.
+function AccountPreferences({ saveLanguage }) {
+  const { t: tr, language } = useTranslation();
+  const [selected, setSelected] = useState(language);
+  const [saved, setSaved] = useState(false);
+  const form = useFormSubmit(
+    () => setSaved(true),
+    () => saveLanguage(selected),
+  );
+  return (
+    <Panel title={tr("Kontoinställningar")}>
+      <p className="muted">
+        {tr(
+          "Välj språk för ditt konto. Det påverkar inte andra medlemmar i butiken.",
+        )}
+      </p>
+      <form
+        className="account-language-form"
+        onSubmit={(e) => form.submit(e, selected)}
+      >
+        <LanguageSelect
+          value={selected}
+          disabled={form.busy}
+          onChange={(v) => {
+            setSelected(v);
+            setSaved(false);
+          }}
+        />
+        <Button
+          type="submit"
+          disabled={form.busy || selected === language}
+          icon={Save}
+        >
+          {tr("Spara")}
+        </Button>
+      </form>
+      <ErrorText message={form.error} />
+      {saved && (
+        <p role="status" className="workspace-note">
+          {tr("Språket har sparats.")}
+        </p>
+      )}
+    </Panel>
+  );
+}
+
+export default function Settings({ shop, mutate, saveLanguage }) {
+  const { t: tr } = useTranslation();
   const [values, setValues] = useState(() =>
     Object.fromEntries(
       [
@@ -110,44 +159,49 @@ export default function Settings({ shop, mutate }) {
     <>
       <div className="page-heading">
         <div>
-          <h1>Inställningar</h1>
-          <p>Gör arbetsytan till er egen butik.</p>
+          <h1>{tr("Inställningar")}</h1>
+          <p>{tr("Gör arbetsytan till er egen butik.")}</p>
         </div>
       </div>
+      <AccountPreferences saveLanguage={saveLanguage} />
       {shop.role !== "owner" ? (
         <Panel title={shop.name} icon={Store}>
           <p>
-            Du är medlem. Endast butiksägaren kan ändra butikens inställningar.
+            {tr(
+              "Du är medlem. Endast butiksägaren kan ändra butikens inställningar.",
+            )}
           </p>
         </Panel>
       ) : (
         <>
           <nav
             className="settings-section-nav"
-            aria-label="Inställningsavsnitt"
+            aria-label={tr("Inställningsavsnitt")}
           >
-            <a href="#workspace-profile">Profil & utseende</a>
-            <a href="#workspace-modules">Funktioner & överblick</a>
-            <a href="#workspace-customization">Anpassning</a>
+            <a href="#workspace-profile">{tr("Profil & utseende")}</a>
+            <a href="#workspace-modules">{tr("Funktioner & överblick")}</a>
+            <a href="#workspace-customization">{tr("Anpassning")}</a>
             <a href="#workspace-team">Team</a>
           </nav>
           <form className="stack" onSubmit={(e) => form.submit(e, values)}>
             <div className="dashboard-grid" id="workspace-profile">
-              <Panel title="Butiksprofil" icon={Store}>
+              <Panel title={tr("Butiksprofil")} icon={Store}>
                 <p className="workspace-note">
-                  Startmall:{" "}
-                  {templates.find((t) => t.id === shop.template)?.label ||
-                    "Artist Alley"}
+                  {tr("Startmall:")}{" "}
+                  {tr(
+                    templates.find((t) => t.id === shop.template)?.label ||
+                      "Artist Alley",
+                  )}
                 </p>
                 <div className="stack">
-                  <Field label="Butiksnamn">
+                  <Field label={tr("Butiksnamn")}>
                     <input
                       required
                       value={values.name}
                       onChange={(e) => update("name", e.target.value)}
                     />
                   </Field>
-                  <Field label="Beskrivning">
+                  <Field label={tr("Beskrivning")}>
                     <textarea
                       rows={3}
                       maxLength={200}
@@ -156,15 +210,17 @@ export default function Settings({ shop, mutate }) {
                     />
                   </Field>
                   <ImagePicker
-                    label="Butikslogga (valfritt)"
+                    label={tr("Butikslogga (valfritt)")}
                     value={values.logo}
                     onChange={(v) => update("logo", v)}
                   />
                   <Field
-                    label="Valuta"
+                    label={tr("Valuta")}
                     hint={
                       currencyLocked
-                        ? "Valutan är låst eftersom butiken har ekonomiska poster."
+                        ? tr(
+                            "Valutan är låst eftersom butiken har ekonomiska poster.",
+                          )
                         : undefined
                     }
                   >
@@ -180,7 +236,7 @@ export default function Settings({ shop, mutate }) {
                   </Field>
                 </div>
               </Panel>
-              <Panel title="Färgtema" icon={Palette}>
+              <Panel title={tr("Färgtema")} icon={Palette}>
                 <ThemeChoices
                   value={values.theme}
                   onChange={(v) => update("theme", v)}
@@ -194,14 +250,16 @@ export default function Settings({ shop, mutate }) {
                         values.name.slice(0, 2).toUpperCase()
                       )}
                     </span>
-                    <strong>{values.name || "Din butik"}</strong>
+                    <strong>{values.name || tr("Din butik")}</strong>
                   </div>
                   <div className="preview-cards">
                     <span />
                     <span />
                     <span />
                   </div>
-                  <span className="preview-button">Förhandsvisning</span>
+                  <span className="preview-button">
+                    {tr("Förhandsvisning")}
+                  </span>
                 </div>
               </Panel>
             </div>
@@ -209,25 +267,27 @@ export default function Settings({ shop, mutate }) {
               className="dashboard-grid settings-workspace-grid"
               id="workspace-modules"
             >
-              <Panel title="Funktioner" icon={SlidersHorizontal}>
+              <Panel title={tr("Funktioner")} icon={SlidersHorizontal}>
                 <p className="muted">
-                  Välj funktioner för hela butiken. Avstängda funktioner döljs
-                  och data finns kvar när du aktiverar dem igen.
+                  {tr(
+                    "Välj funktioner för hela butiken. Avstängda funktioner döljs och data finns kvar när du aktiverar dem igen.",
+                  )}
                 </p>
                 <ModuleChoices
                   modules={values.modules}
                   onChange={(v) => update("modules", v)}
                 />
                 <p className="workspace-note">
-                  Tillverkningsmål kräver Inventory. Du kan fortfarande arkivera
-                  försäljning om Historik är avstängd, men behöver aktivera
-                  Historik för att se arkivet.
+                  {tr(
+                    "Tillverkningsmål kräver Inventory. Du kan fortfarande arkivera försäljning om Historik är avstängd, men behöver aktivera Historik för att se arkivet.",
+                  )}
                 </p>
               </Panel>
-              <Panel title="Anpassa överblick" icon={LayoutDashboard}>
+              <Panel title={tr("Anpassa överblick")} icon={LayoutDashboard}>
                 <p className="muted">
-                  Välj vilka kort och sammanfattningar du vill se. Det påverkar
-                  inte vilka funktioner ni kan använda.
+                  {tr(
+                    "Välj vilka kort och sammanfattningar du vill se. Det påverkar inte vilka funktioner ni kan använda.",
+                  )}
                 </p>
                 <DashboardChoices
                   modules={values.modules}
@@ -238,37 +298,42 @@ export default function Settings({ shop, mutate }) {
             </div>
             <div className="settings-options" id="workspace-customization">
               <OptionEditor
-                title="Kategorier"
-                detail="Ändra produktkategorier för er butik."
+                title={tr("Kategorier")}
+                detail={tr("Ändra produktkategorier för er butik.")}
                 options={values.categories}
                 onChange={(v) => update("categories", v)}
               />
               <OptionEditor
                 title="Makers"
-                detail="Namn på säljare, kreatörer eller gemensamma makers."
+                detail={tr(
+                  "Namn på säljare, kreatörer eller gemensamma makers.",
+                )}
                 options={values.makers}
                 onChange={(v) => update("makers", v)}
               />
               <OptionEditor
-                title="Betalsätt"
-                detail="De betalsätt ni tar emot under event."
+                title={tr("Betalsätt")}
+                detail={tr("De betalsätt ni tar emot under event.")}
                 options={values.payments}
                 onChange={(v) => update("payments", v)}
               />
             </div>
             <ErrorText message={form.error} />
             <div className="save-row">
-              {saved && <span role="status">Inställningarna har sparats.</span>}
+              {saved && (
+                <span role="status">{tr("Inställningarna har sparats.")}</span>
+              )}
               <Button type="submit" icon={Save} disabled={form.busy}>
-                Spara inställningar
+                {tr("Spara inställningar")}
               </Button>
             </div>
           </form>
           <div id="workspace-team">
-            <Panel title="Butikens medlemmar" icon={Users}>
+            <Panel title={tr("Butikens medlemmar")} icon={Users}>
               <p className="muted">
-                Testa samarbete genom att lägga till ett befintligt testkonto.
-                Ingen e-post skickas.
+                {tr(
+                  "Testa samarbete genom att lägga till ett befintligt testkonto. Ingen e-post skickas.",
+                )}
               </p>
               <div className="member-list">
                 {shop.members.map((m) => (
@@ -276,17 +341,17 @@ export default function Settings({ shop, mutate }) {
                     <span className="user-avatar">{m.name[0]}</span>
                     <div>
                       <strong>{m.name}</strong>
-                      <small>{m.email || "Demokonto"}</small>
+                      <small>{m.email || tr("Demokonto")}</small>
                     </div>
                     <span className="chip">
-                      {m.role === "owner" ? "Ägare" : "Medlem"}
+                      {m.role === "owner" ? tr("Ägare") : tr("Medlem")}
                     </span>
                     {m.role === "member" && (
                       <Button
                         variant="icon"
-                        aria-label={"Ta bort " + m.name}
+                        aria-label={tr("Ta bort ") + m.name}
                         onClick={() => {
-                          if (window.confirm("Ta bort medlemskapet?"))
+                          if (window.confirm(tr("Ta bort medlemskapet?")))
                             mutate("/members/" + m.userId, "DELETE").catch(
                               () => {},
                             );
@@ -302,7 +367,7 @@ export default function Settings({ shop, mutate }) {
                 className="member-form"
                 onSubmit={(e) => memberForm.submit(e, { email })}
               >
-                <Field label="E-post för testkonto">
+                <Field label={tr("E-post för testkonto")}>
                   <input
                     required
                     type="email"
@@ -312,7 +377,7 @@ export default function Settings({ shop, mutate }) {
                   />
                 </Field>
                 <Button type="submit" icon={Plus} disabled={memberForm.busy}>
-                  Lägg till medlem
+                  {tr("Lägg till medlem")}
                 </Button>
               </form>
               <ErrorText message={memberForm.error} />

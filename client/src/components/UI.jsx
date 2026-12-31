@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -81,10 +82,11 @@ export function Empty({ icon: Icon = Package, title, detail, action }) {
   );
 }
 export function ErrorText({ message }) {
+  const { t: tr } = useTranslation();
   return message ? (
     <div className="error" role="alert">
       <CircleAlert size={18} />
-      <span>{message}</span>
+      <span>{tr(message)}</span>
     </div>
   ) : null;
 }
@@ -97,15 +99,11 @@ export function Field({ label, children, hint, className = "" }) {
     </label>
   );
 }
-export function SelectOptions({
-  options,
-  blank = "Välj…",
-  allowEmpty = true,
-  ...props
-}) {
+export function SelectOptions({ options, blank, allowEmpty = true, ...props }) {
+  const { t: tr } = useTranslation();
   return (
     <select {...props}>
-      {allowEmpty && <option value="">{blank}</option>}
+      {allowEmpty && <option value="">{blank ?? tr("Välj…")}</option>}
       {options.map((option) => (
         <option key={option.id} value={option.id}>
           {option.name}
@@ -115,6 +113,7 @@ export function SelectOptions({
   );
 }
 export function Modal({ title, subtitle, onClose, children, wide = false }) {
+  const { t: tr } = useTranslation();
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -137,7 +136,7 @@ export function Modal({ title, subtitle, onClose, children, wide = false }) {
           <h2>{title}</h2>
           {subtitle && <p>{subtitle}</p>}
         </div>
-        <Button variant="icon" aria-label="Stäng" onClick={onClose}>
+        <Button variant="icon" aria-label={tr("Stäng")} onClick={onClose}>
           <X size={21} />
         </Button>
       </div>
@@ -145,15 +144,16 @@ export function Modal({ title, subtitle, onClose, children, wide = false }) {
     </dialog>
   );
 }
-export function FormActions({ onClose, busy, label = "Spara", children }) {
+export function FormActions({ onClose, busy, label, children }) {
+  const { t: tr } = useTranslation();
   return (
     <div className="form-actions">
       {children}
       <Button variant="secondary" onClick={onClose} disabled={busy}>
-        Avbryt
+        {tr("Avbryt")}
       </Button>
       <Button type="submit" disabled={busy}>
-        {busy ? "Sparar…" : label}
+        {busy ? tr("Sparar…") : (label ?? tr("Spara"))}
       </Button>
     </div>
   );
@@ -178,6 +178,7 @@ export function useFormSubmit(onClose, action) {
   return { busy, error, submit };
 }
 export function ProductImage({ product, category = "", small = false }) {
+  const { t: tr } = useTranslation();
   const [failed, setFailed] = useState(false);
   const c = category.toLowerCase(),
     Icon = c.includes("sticker")
@@ -211,28 +212,25 @@ export function ProductImage({ product, category = "", small = false }) {
       ) : (
         <>
           <Icon size={small ? 24 : 38} strokeWidth={1.35} />
-          {!small && <small>Ingen bild</small>}
+          {!small && <small>{tr("Ingen bild")}</small>}
         </>
       )}
     </div>
   );
 }
-export function ImagePicker({
-  value,
-  onChange,
-  label = "Produktbild (valfritt)",
-}) {
+export function ImagePicker({ value, onChange, label }) {
+  const { t: tr } = useTranslation();
   const [error, setError] = useState("");
   return (
     <div className="image-picker">
       {value ? (
-        <img src={value} alt="Förhandsvisning" />
+        <img src={value} alt={tr("Förhandsvisning")} />
       ) : (
         <ImagePlus size={27} />
       )}
       <div>
         <label className="field">
-          <span>{label}</span>
+          <span>{label ?? tr("Produktbild (valfritt)")}</span>
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"
@@ -253,7 +251,7 @@ export function ImagePicker({
             onClick={() => onChange("")}
             type="button"
           >
-            Ta bort bild
+            {tr("Ta bort bild")}
           </button>
         )}
         <ErrorText message={error} />
@@ -262,20 +260,22 @@ export function ImagePicker({
   );
 }
 export function Progress({ product }) {
+  const { t: tr } = useTranslation();
   if (product.goal == null) return null;
   const left = remaining(product);
   return (
     <div className="goal-progress">
       <div>
         <strong>
-          {product.quantity} / {product.goal} st
+          {product.quantity} / {product.goal}
+          {tr(" st")}
         </strong>
-        <span>{left ? left + " kvar" : "Målet nått"}</span>
+        <span>{left ? left + tr(" kvar") : tr("Målet nått")}</span>
       </div>
       <div
         className="progress-track"
         role="progressbar"
-        aria-label="Tillverkningsmål"
+        aria-label={tr("Tillverkningsmål")}
         aria-valuenow={Math.min(product.quantity, product.goal)}
         aria-valuemin={0}
         aria-valuemax={product.goal}
@@ -290,5 +290,6 @@ export function Progress({ product }) {
   );
 }
 export function Price({ value, currency }) {
-  return <span className="price">{money(value, currency)}</span>;
+  const { locale } = useTranslation();
+  return <span className="price">{money(value, currency, locale)}</span>;
 }

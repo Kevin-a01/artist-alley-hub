@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Flower2 } from "lucide-react";
 import { Button, Field, ErrorText, Modal } from "../components/UI";
@@ -19,6 +20,7 @@ const steps = ["Din butik", "Funktioner", "Utseende", "Sammanfattning"];
 // Skapa butiken först när alla steg är klara. Inget halvfärdigt butikobjekt
 // behöver sparas i servern om användaren avbryter guiden.
 export default function Onboarding({ create, onClose, logout }) {
+  const { t: tr } = useTranslation();
   const [step, setStep] = useState(0);
   const [values, setValues] = useState({
     name: "",
@@ -59,7 +61,7 @@ export default function Onboarding({ create, onClose, logout }) {
 
   const content = (
     <form className="onboarding-form stack" onSubmit={submit}>
-      <ol className="workspace-steps" aria-label="Steg i konfigureringen">
+      <ol className="workspace-steps" aria-label={tr("Steg i konfigureringen")}>
         {steps.map((label, i) => (
           <li
             key={label}
@@ -67,29 +69,30 @@ export default function Onboarding({ create, onClose, logout }) {
             aria-current={i === step ? "step" : undefined}
           >
             <span>{i < step ? <Check size={14} /> : i + 1}</span>
-            <small>{label}</small>
+            <small>{tr(label)}</small>
           </li>
         ))}
       </ol>
       <div className="workspace-step-content" key={step}>
         {step === 0 && (
           <>
-            <h2>Berätta om din butik</h2>
+            <h2>{tr("Berätta om din butik")}</h2>
             <p>
-              Välj en mall så får du passande kategorier och rekommenderade
-              funktioner.
+              {tr(
+                "Välj en mall så får du passande kategorier och rekommenderade funktioner.",
+              )}
             </p>
             <div className="form-grid">
-              <Field label="Butiksnamn">
+              <Field label={tr("Butiksnamn")}>
                 <input
                   required
                   maxLength={120}
                   value={values.name}
-                  placeholder="Min kreativa studio"
+                  placeholder={tr("Min kreativa studio")}
                   onChange={(e) => update("name", e.target.value)}
                 />
               </Field>
-              <Field label="Valuta">
+              <Field label={tr("Valuta")}>
                 <select
                   value={values.currency}
                   onChange={(e) => update("currency", e.target.value)}
@@ -115,27 +118,30 @@ export default function Onboarding({ create, onClose, logout }) {
         )}
         {step === 1 && (
           <>
-            <h2>Vad vill du arbeta med?</h2>
+            <h2>{tr("Vad vill du arbeta med?")}</h2>
             <p>
-              Vi har föreslagit funktioner utifrån mallen. Ändra fritt, även
-              efter att butiken skapats.
+              {tr(
+                "Vi har föreslagit funktioner utifrån mallen. Ändra fritt, även efter att butiken skapats.",
+              )}
             </p>
             <ModuleChoices
               modules={values.modules}
               onChange={(v) => update("modules", v)}
             />
             <p className="workspace-note">
-              Tillverkningsmål kräver Inventory. Överblick och Inställningar
-              finns alltid.
+              {tr(
+                "Tillverkningsmål kräver Inventory. Överblick och Inställningar finns alltid.",
+              )}
             </p>
           </>
         )}
         {step === 2 && (
           <>
-            <h2>Gör arbetsytan till din egen</h2>
+            <h2>{tr("Gör arbetsytan till din egen")}</h2>
             <p>
-              Välj ett färgtema. Du kan lägga till din logga och anpassa temat
-              senare.
+              {tr(
+                "Välj ett färgtema. Du kan lägga till din logga och anpassa temat senare.",
+              )}
             </p>
             <ThemeChoices
               value={values.theme}
@@ -145,8 +151,8 @@ export default function Onboarding({ create, onClose, logout }) {
         )}
         {step === 3 && (
           <>
-            <h2>Din arbetsyta är nästan klar</h2>
-            <p>Kontrollera dina val innan du skapar butiken.</p>
+            <h2>{tr("Din arbetsyta är nästan klar")}</h2>
+            <p>{tr("Kontrollera dina val innan du skapar butiken.")}</p>
             <div className="workspace-summary" data-theme={values.theme}>
               <div className="workspace-summary-title">
                 <span className="shop-avatar">
@@ -155,39 +161,40 @@ export default function Onboarding({ create, onClose, logout }) {
                 <div>
                   <h3>{values.name}</h3>
                   <small>
-                    {template.label} · {values.currency} ·{" "}
-                    {themeOptions.find(([id]) => id === values.theme)?.[1]}
+                    {tr(template.label)} · {values.currency} ·{" "}
+                    {tr(themeOptions.find(([id]) => id === values.theme)?.[1])}
                   </small>
                 </div>
               </div>
-              <strong>Aktiva funktioner</strong>
+              <strong>{tr("Aktiva funktioner")}</strong>
               <div className="workspace-tags">
                 {moduleOptions
                   .filter(([id]) => values.modules[id])
                   .map(([id, label]) => (
                     <span className="chip" key={id}>
-                      {label}
+                      {tr(label)}
                     </span>
                   ))}
                 {!Object.values(values.modules).some(Boolean) && (
-                  <small>Inga extra funktioner valda.</small>
+                  <small>{tr("Inga extra funktioner valda.")}</small>
                 )}
               </div>
-              <strong>Föreslagna produktkategorier</strong>
+              <strong>{tr("Föreslagna produktkategorier")}</strong>
               <div className="workspace-tags">
                 {template.categories.map((label) => (
                   <span className="chip" key={label}>
-                    {label}
+                    {tr(label)}
                   </span>
                 ))}
                 {!template.categories.length && (
-                  <small>Inga förvalda kategorier.</small>
+                  <small>{tr("Inga förvalda kategorier.")}</small>
                 )}
               </div>
             </div>
             <p className="workspace-note">
-              Butiken börjar utan exempelprodukter eller försäljningar. Alla val
-              kan anpassas i Inställningar.
+              {tr(
+                "Butiken börjar utan exempelprodukter eller försäljningar. Alla val kan anpassas i Inställningar.",
+              )}
             </p>
           </>
         )}
@@ -203,10 +210,14 @@ export default function Onboarding({ create, onClose, logout }) {
             setStep(step - 1);
           }}
         >
-          Tillbaka
+          {tr("Tillbaka")}
         </Button>
         <Button type="submit" disabled={busy}>
-          {busy ? "Skapar…" : step === 3 ? "Skapa arbetsyta" : "Fortsätt"}{" "}
+          {busy
+            ? tr("Skapar…")
+            : step === 3
+              ? tr("Skapa arbetsyta")
+              : tr("Fortsätt")}{" "}
           <ArrowRight size={17} />
         </Button>
       </div>
@@ -214,7 +225,11 @@ export default function Onboarding({ create, onClose, logout }) {
   );
   if (onClose)
     return (
-      <Modal title="Skapa en ny butik" onClose={() => !busy && onClose()} wide>
+      <Modal
+        title={tr("Skapa en ny butik")}
+        onClose={() => !busy && onClose()}
+        wide
+      >
         {content}
       </Modal>
     );
@@ -230,15 +245,15 @@ export default function Onboarding({ create, onClose, logout }) {
           </span>
         </div>
         <Button variant="secondary" disabled={busy} onClick={logout}>
-          Logga ut
+          {tr("Logga ut")}
         </Button>
       </header>
       <section className="onboarding-card">
-        <h1>Skapa din arbetsyta</h1>
+        <h1>{tr("Skapa din arbetsyta")}</h1>
         {content}
       </section>
       <p className="workspace-note">
-        Demoläge – data sparas tills servern startas om.
+        {tr("Demoläge – data sparas tills servern startas om.")}
       </p>
     </div>
   );

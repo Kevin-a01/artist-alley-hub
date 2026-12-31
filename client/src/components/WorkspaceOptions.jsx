@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n";
 import {
   Check,
   LayoutDashboard,
@@ -17,6 +18,7 @@ import { themeOptions } from "../utils";
 const templateIcons = [Palette, Scissors, PenTool, Store];
 
 export function TemplateChoices({ value, onChange }) {
+  const { t: tr } = useTranslation();
   return (
     <div className="workspace-choices">
       {templates.map((template, i) => {
@@ -35,8 +37,8 @@ export function TemplateChoices({ value, onChange }) {
               <Icon size={22} />
             </span>
             <span>
-              <strong>{template.label}</strong>
-              <small>{template.description}</small>
+              <strong>{tr(template.label)}</strong>
+              <small>{tr(template.description)}</small>
             </span>
             {value === template.id && (
               <Check size={18} className="choice-check" />
@@ -49,6 +51,7 @@ export function TemplateChoices({ value, onChange }) {
 }
 
 export function ModuleChoices({ modules, onChange }) {
+  const { t: tr } = useTranslation();
   return (
     <div className="workspace-choices">
       {moduleOptions.map(([key, label, detail]) => (
@@ -64,8 +67,8 @@ export function ModuleChoices({ modules, onChange }) {
             }
           />
           <span>
-            <strong>{label}</strong>
-            <small>{detail}</small>
+            <strong>{tr(label)}</strong>
+            <small>{tr(detail)}</small>
           </span>
         </label>
       ))}
@@ -74,6 +77,7 @@ export function ModuleChoices({ modules, onChange }) {
 }
 
 export function DashboardChoices({ modules, dashboard, onChange }) {
+  const { t: tr } = useTranslation();
   return (
     <div className="workspace-choices">
       {dashboardOptions.map(([key, label, module]) => (
@@ -92,8 +96,8 @@ export function DashboardChoices({ modules, dashboard, onChange }) {
             }
           />
           <span>
-            <strong>{label}</strong>
-            {!modules[module] && <small>Aktivera modulen först</small>}
+            <strong>{tr(label)}</strong>
+            {!modules[module] && <small>{tr("Aktivera modulen först")}</small>}
           </span>
         </label>
       ))}
@@ -103,6 +107,7 @@ export function DashboardChoices({ modules, dashboard, onChange }) {
 
 // Samma temaväljare i onboarding och inställningar.
 export function ThemeChoices({ value, onChange }) {
+  const { t: tr } = useTranslation();
   return (
     <div className="workspace-themes">
       {themeOptions.map(([id, label]) => (
@@ -130,7 +135,7 @@ export function ThemeChoices({ value, onChange }) {
             </div>
           </div>
           <span>
-            {label}
+            {tr(label)}
             {value === id && <Check size={16} />}
           </span>
         </button>

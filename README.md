@@ -56,6 +56,15 @@ olika funktioner och produktkategorier, men lägger inte in fiktiv försäljning
 - `client/src/pages/Onboarding.jsx` innehåller guiden, och `client/src/components/WorkspaceOptions.jsx` innehåller val som återanvänds i Inställningar.
 - Demobutikerna har fortfarande alla befintliga funktioner aktiva.
 
+## Språk (English / Svenska)
+
+- Engelska är standardspråk vid första besöket. Välj English eller Svenska på inloggnings- och registreringssidan.
+- Språkvalet sparas på **kontot** (`user.language`), inte i butikens inställningar. Ändra det under Settings/Inställningar → Account settings/Kontoinställningar. Även medlemmar kan ändra sitt eget språk.
+- `shared/i18n.js` innehåller språk, översättningar och datum-/valutalocale. Svenska källtexter används som sökbara nycklar; använd `tr("Svensk text")` via `useTranslation()` i React-komponenter.
+- `client/src/i18n.jsx` innehåller språkcontexten och den gemensamma språkväxlaren. `PATCH /api/me/language` sparar kontopreferensen.
+- Förslag på kategorier och betalmetoder skapas på kontots valda språk. Befintliga produktnamn, kategorier, belopp, kalenderposter och annan butiksdata ändras inte när en användare byter språk.
+- Datum och valutaformat följer användarens språk; butikens valuta ändras inte. Kontots språk sparas fortfarande i arbetsminnet i demoläget.
+
 ## Funktioner i första versionen
 
 - Testkonton och butiksväxling. Varje butik har separat data, färgtema och inställningar.

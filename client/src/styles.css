@@ -2461,3 +2461,20 @@ td strong {
     overflow-wrap: anywhere;
   }
 }
+
+/* Språkvalet ligger nära kontot och påverkar inte butikens egna inställningar. */
+.auth-card > .language-field {
+  margin: 12px 0 16px;
+}
+.account-language-form {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.account-language-form .language-field {
+  flex: 1;
+  max-width: 280px;
+  min-width: 180px;
+}

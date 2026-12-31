@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n";
 import { useState } from "react";
 import {
   ClipboardPenLine,
@@ -28,6 +29,7 @@ const statusNames = {
   archived: "Arkiverad",
 };
 function CommissionForm({ shop, item, onClose, mutate }) {
+  const { t: tr } = useTranslation();
   const [values, setValues] = useState({
     name: item?.name || "",
     details: item?.details || "",
@@ -44,7 +46,7 @@ function CommissionForm({ shop, item, onClose, mutate }) {
   );
   return (
     <Modal
-      title={item ? "Redigera commission" : "Ny commission"}
+      title={item ? tr("Redigera commission") : tr("Ny commission")}
       onClose={onClose}
     >
       <form
@@ -56,14 +58,14 @@ function CommissionForm({ shop, item, onClose, mutate }) {
           }))
         }
       >
-        <Field label="Beställning">
+        <Field label={tr("Beställning")}>
           <input
             required
             value={values.name}
             onChange={(e) => change("name", e.target.value)}
           />
         </Field>
-        <Field label="Beskrivning">
+        <Field label={tr("Beskrivning")}>
           <textarea
             value={values.details}
             rows={4}
@@ -71,7 +73,7 @@ function CommissionForm({ shop, item, onClose, mutate }) {
           />
         </Field>
         <div className="form-grid">
-          <Field label={"Pris (" + shop.currency + ")"}>
+          <Field label={tr("Pris (") + shop.currency + ")"}>
             <input
               required
               inputMode="decimal"
@@ -82,7 +84,7 @@ function CommissionForm({ shop, item, onClose, mutate }) {
           <Field label="Maker">
             <SelectOptions
               options={shop.makers}
-              blank="Ingen tilldelning"
+              blank={tr("Ingen tilldelning")}
               value={values.makerId}
               onChange={(e) => change("makerId", e.target.value)}
             />
@@ -95,6 +97,7 @@ function CommissionForm({ shop, item, onClose, mutate }) {
   );
 }
 export default function Commissions({ shop, mutate }) {
+  const { t: tr, locale } = useTranslation();
   const [tab, setTab] = useState("active"),
     [editing, setEditing] = useState(null);
   const active = shop.commissions.filter((c) => c.status !== "archived"),
@@ -107,33 +110,38 @@ export default function Commissions({ shop, mutate }) {
       <div className="page-heading">
         <div>
           <h1>Commissions</h1>
-          <p>Håll koll på specialbeställningar från idé till färdig produkt.</p>
+          <p>
+            {tr(
+              "Håll koll på specialbeställningar från idé till färdig produkt.",
+            )}
+          </p>
         </div>
         <Button icon={Plus} onClick={() => setEditing({})}>
-          Ny commission
+          {tr("Ny commission")}
         </Button>
       </div>
       <div className="stats-grid three">
         <Stat
           icon={ClipboardPenLine}
-          label="Aktiva beställningar"
+          label={tr("Aktiva beställningar")}
           value={active.length}
-          detail="Ej arkiverade"
+          detail={tr("Ej arkiverade")}
         />
         <Stat
           icon={CheckCircle2}
-          label="Klara"
+          label={tr("Klara")}
           value={active.filter((c) => c.status === "done").length}
-          detail="Redo att arkiveras"
+          detail={tr("Redo att arkiveras")}
         />
         <Stat
           icon={Coins}
-          label="Beställningsvärde"
+          label={tr("Beställningsvärde")}
           value={money(
             active.reduce((s, c) => s + c.priceCents, 0),
             shop.currency,
+            locale,
           )}
-          detail="Aktiva commissions"
+          detail={tr("Aktiva commissions")}
           tone="accent"
         />
       </div>
@@ -142,13 +150,15 @@ export default function Commissions({ shop, mutate }) {
           className={tab === "active" ? "selected" : ""}
           onClick={() => setTab("active")}
         >
-          Aktiva ({active.length})
+          {tr("Aktiva (")}
+          {active.length})
         </button>
         <button
           className={tab === "archive" ? "selected" : ""}
           onClick={() => setTab("archive")}
         >
-          Arkiverade ({archived.length})
+          {tr("Arkiverade (")}
+          {archived.length})
         </button>
       </div>
       <div className="commission-grid">
@@ -156,13 +166,13 @@ export default function Commissions({ shop, mutate }) {
           <Panel key={c.id} className="commission-card">
             <div className="product-title">
               <span className={"status-pill " + c.status}>
-                {statusNames[c.status]}
+                {tr(statusNames[c.status])}
               </span>
               <div className="inline-actions">
                 {tab === "active" && (
                   <Button
                     variant="icon"
-                    aria-label={"Redigera " + c.name}
+                    aria-label={tr("Redigera ") + c.name}
                     onClick={() => setEditing({ item: c })}
                   >
                     <Pencil size={16} />
@@ -170,9 +180,9 @@ export default function Commissions({ shop, mutate }) {
                 )}
                 <Button
                   variant="icon"
-                  aria-label={"Ta bort " + c.name}
+                  aria-label={tr("Ta bort ") + c.name}
                   onClick={() => {
-                    if (window.confirm("Ta bort beställningen?"))
+                    if (window.confirm(tr("Ta bort beställningen?")))
                       mutate("/commissions/" + c.id, "DELETE").catch(() => {});
                   }}
                 >
@@ -181,21 +191,21 @@ export default function Commissions({ shop, mutate }) {
               </div>
             </div>
             <h3>{c.name}</h3>
-            <p>{c.details || "Ingen beskrivning"}</p>
+            <p>{c.details || tr("Ingen beskrivning")}</p>
             <div className="commission-price">
-              <strong>{money(c.priceCents, shop.currency)}</strong>
+              <strong>{money(c.priceCents, shop.currency, locale)}</strong>
               <span className="chip">{nameOf(shop.makers, c.makerId)}</span>
             </div>
             {tab === "active" && (
               <>
                 <select
-                  aria-label={"Status för " + c.name}
+                  aria-label={tr("Status för ") + c.name}
                   value={c.status}
                   onChange={(e) => status(c, e.target.value)}
                 >
                   {["new", "working", "done"].map((k) => (
                     <option key={k} value={k}>
-                      {statusNames[k]}
+                      {tr(statusNames[k])}
                     </option>
                   ))}
                 </select>
@@ -205,7 +215,7 @@ export default function Commissions({ shop, mutate }) {
                     icon={Archive}
                     onClick={() => status(c, "archived")}
                   >
-                    Arkivera beställning
+                    {tr("Arkivera beställning")}
                   </Button>
                 )}
               </>
@@ -214,7 +224,7 @@ export default function Commissions({ shop, mutate }) {
         ))}
       </div>
       {!items.length && (
-        <Empty icon={ClipboardPenLine} title="Inga beställningar" />
+        <Empty icon={ClipboardPenLine} title={tr("Inga beställningar")} />
       )}
       {editing && (
         <CommissionForm

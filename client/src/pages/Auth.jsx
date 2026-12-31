@@ -1,3 +1,4 @@
+import { useTranslation, LanguageSelect } from "../i18n";
 import { useState } from "react";
 import {
   Flower2,
@@ -13,6 +14,7 @@ import { api } from "../api";
 import { Button, Field, ErrorText } from "../components/UI";
 
 export default function Auth({ onLogin }) {
+  const { t: tr, language } = useTranslation();
   const [mode, setMode] = useState("login"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -30,7 +32,7 @@ export default function Auth({ onLogin }) {
     try {
       const result = await api("/auth/" + which, {
         method: "POST",
-        body: which === "demo" ? {} : values,
+        body: which === "demo" ? { language } : { ...values, language },
       });
       onLogin(result);
     } catch (err) {
@@ -52,23 +54,25 @@ export default function Auth({ onLogin }) {
         </div>
         <div className="auth-story">
           <span className="auth-kicker">
-            <Sparkles size={16} /> Ditt kreativa företags workspace
+            <Sparkles size={16} />
+            {tr(" Ditt kreativa företags workspace")}
           </span>
           <h1>
-            Mer tid att skapa.
+            {tr("Mer tid att skapa.")}
             <br />
-            Mindre tid att räkna.
+            {tr("Mindre tid att räkna.")}
           </h1>
           <p>
-            Samla produkter, konvent, försäljning och specialbeställningar i en
-            arbetsyta som känns som din egen butik.
+            {tr(
+              "Samla produkter, konvent, försäljning och specialbeställningar i en arbetsyta som känns som din egen butik.",
+            )}
           </p>
           <div className="auth-feature-grid">
             {[
-              [ShoppingBag, "Försäljning", "Registrera på konvent"],
-              [Package, "Inventory", "Planera nästa kollektion"],
-              [CalendarDays, "Kalender", "Håll koll på events"],
-              [Palette, "Din butik", "Egna färger och makers"],
+              [ShoppingBag, tr("Försäljning"), tr("Registrera på konvent")],
+              [Package, "Inventory", tr("Planera nästa kollektion")],
+              [CalendarDays, tr("Kalender"), tr("Håll koll på events")],
+              [Palette, tr("Din butik"), tr("Egna färger och makers")],
             ].map(([Icon, title, desc]) => (
               <div key={title}>
                 <span>
@@ -83,8 +87,8 @@ export default function Auth({ onLogin }) {
           </div>
         </div>
         <div className="auth-footer">
-          <CheckCircle2 size={16} /> Skapat för Artist Alley · Demo utan
-          betalningar
+          <CheckCircle2 size={16} />
+          {tr(" Skapat för Artist Alley · Demo utan betalningar")}
         </div>
       </div>
       <div className="auth-right">
@@ -93,22 +97,28 @@ export default function Auth({ onLogin }) {
             <Flower2 size={24} />
           </span>
           <h2>
-            {mode === "login" ? "Välkommen tillbaka" : "Skapa ditt konto"}
+            {mode === "login"
+              ? tr("Välkommen tillbaka")
+              : tr("Skapa ditt konto")}
           </h2>
           <p>
             {mode === "login"
-              ? "Logga in på ditt testkonto eller prova en exempelbutik."
-              : "Skapa ett testkonto och välj sedan hur din butik ska fungera."}
+              ? tr("Logga in på ditt testkonto eller prova en exempelbutik.")
+              : tr(
+                  "Skapa ett testkonto och välj sedan hur din butik ska fungera.",
+                )}
           </p>
+          <LanguageSelect disabled={busy} />
           <Button
             className="demo-button"
             icon={Sparkles}
             disabled={busy}
             onClick={() => enter("demo")}
           >
-            Prova demo <ArrowRight size={18} />
+            {tr("Prova demo ")}
+            <ArrowRight size={18} />
           </Button>
-          <div className="or-divider">eller med testkonto</div>
+          <div className="or-divider">{tr("eller med testkonto")}</div>
           <form
             className="stack"
             onSubmit={(e) => {
@@ -118,7 +128,7 @@ export default function Auth({ onLogin }) {
           >
             {mode === "register" && (
               <>
-                <Field label="Ditt namn">
+                <Field label={tr("Ditt namn")}>
                   <input
                     required
                     value={values.name}
@@ -128,7 +138,7 @@ export default function Auth({ onLogin }) {
                 </Field>
               </>
             )}
-            <Field label="E-post">
+            <Field label={tr("E-post")}>
               <input
                 type="email"
                 required
@@ -138,7 +148,7 @@ export default function Auth({ onLogin }) {
                 placeholder="demo@example.com"
               />
             </Field>
-            <Field label="Lösenord">
+            <Field label={tr("Lösenord")}>
               <input
                 type="password"
                 required
@@ -148,20 +158,20 @@ export default function Auth({ onLogin }) {
                 }
                 value={values.password}
                 onChange={(e) => update("password", e.target.value)}
-                placeholder="Använd ett testlösenord"
+                placeholder={tr("Använd ett testlösenord")}
               />
             </Field>
             <ErrorText message={error} />
             <Button type="submit" disabled={busy}>
               {busy
-                ? "Laddar…"
+                ? tr("Laddar…")
                 : mode === "login"
-                  ? "Logga in"
-                  : "Skapa testkonto"}
+                  ? tr("Logga in")
+                  : tr("Skapa testkonto")}
             </Button>
           </form>
           <p className="auth-toggle">
-            {mode === "login" ? "Inget konto än?" : "Har du ett konto?"}{" "}
+            {mode === "login" ? tr("Inget konto än?") : tr("Har du ett konto?")}{" "}
             <button
               className="text-link"
               onClick={() => {
@@ -169,11 +179,13 @@ export default function Auth({ onLogin }) {
                 setError("");
               }}
             >
-              {mode === "login" ? "Skapa konto" : "Logga in"}
+              {mode === "login" ? tr("Skapa konto") : tr("Logga in")}
             </button>
           </p>
           <small className="demo-notice">
-            Testmiljö: använd inte riktiga lösenord eller personuppgifter.
+            {tr(
+              "Testmiljö: använd inte riktiga lösenord eller personuppgifter.",
+            )}
           </small>
         </div>
       </div>

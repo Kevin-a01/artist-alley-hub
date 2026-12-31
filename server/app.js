@@ -29,7 +29,9 @@ export function createApp(store = createStore()) {
   api.post("/auth/register", (req, res) =>
     res.status(201).json(store.register(body(req))),
   );
-  api.post("/auth/demo", (_req, res) => res.status(201).json(store.demo()));
+  api.post("/auth/demo", (req, res) =>
+    res.status(201).json(store.demo(body(req))),
+  );
   api.post("/auth/login", (req, res) => res.json(store.login(body(req))));
 
   api.use((req, _res, next) => {
@@ -45,6 +47,9 @@ export function createApp(store = createStore()) {
       user: store.safeUser(req.user),
       shops: store.myShops(req.user),
     }),
+  );
+  api.patch("/me/language", (req, res) =>
+    res.json({ user: store.updateLanguage(req.user, body(req).language) }),
   );
   api.post("/auth/logout", (req, res) => {
     store.sessions.delete(req.token);
