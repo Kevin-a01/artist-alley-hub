@@ -46,7 +46,7 @@ Vid byggd frontend serverar Express även dist-mappen på http://localhost:5062.
 - Testkonton och butiksväxling. Varje butik har separat data, färgtema och inställningar.
 - Överblick inför konvent: aktiv försäljning, lagervärde, tillverkningsbehov, event.
 - Försäljning från inventory eller fritext, val av maker och betalsätt, arkivering.
-- Inventory med valfri bild, noll i lager, produktionmål, gruppnamn och redigering.
+- Inventory med valfri bild, noll i lager, tillverkningsmål, gruppnamn och redigering.
 - Kalender, checklista, commissions och historik.
 - Anpassa namn, tema, valuta för tomma butiker, kategorier, makers och betalsätt.
 - Roller för ägare och medlem och lokala inbjudningar till redan existerande testkonton.

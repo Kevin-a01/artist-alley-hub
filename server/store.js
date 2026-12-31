@@ -1,0 +1,479 @@
+// Testdata och enkel affärslogik. Varje butik är ett separat objekt i arbetsminnet.
+import {
+  randomUUID,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+} from "node:crypto";
+
+export const themes = ["rose", "sage", "lavender", "ocean", "amber"];
+export const currencies = ["SEK", "EUR", "USD", "GBP", "NOK", "DKK"];
+export const id = () => randomUUID();
+export function fail(message, status = 400) {
+  throw Object.assign(new Error(message), { status });
+}
+export function string(value, label, max = 120, optional = false) {
+  if (
+    typeof value !== "string" ||
+    value.trim().length > max ||
+    (!optional && !value.trim())
+  )
+    fail(label + " är ogiltigt.");
+  return value.trim();
+}
+export function integer(value, label, min = 0, max = 1000000) {
+  if (
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    value < min ||
+    value > max
+  )
+    fail(label + " är ogiltigt.");
+  return value;
+}
+export function price(value) {
+  return integer(value, "Pris", 0, 100000000);
+}
+export function date(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+    fail("Välj ett giltigt datum.");
+  const day = new Date(value + "T12:00:00Z");
+  if (Number.isNaN(+day) || day.toISOString().slice(0, 10) !== value)
+    fail("Välj ett giltigt datum.");
+  return value;
+}
+// Endast små bilder i demoläget. Ingen uppladdning till extern bildtjänst.
+export function image(value = "") {
+  if (value === "") return "";
+  if (
+    typeof value !== "string" ||
+    value.length > 1500000 ||
+    !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)
+  )
+    fail("Välj en PNG-, JPG- eller WebP-bild på högst 1 MB.");
+  return value;
+}
+export function memberOf(options, selected, label, optional = false) {
+  if (optional && (selected == null || selected === "")) return null;
+  if (!options.some((option) => option.id === selected))
+    fail("Välj " + label + ".");
+  return selected;
+}
+export const labelOf = (options, selected) =>
+  options.find((item) => item.id === selected)?.name ?? "—";
+export function getItem(items, itemId) {
+  const item = items.find((row) => row.id === itemId);
+  if (!item) fail("Posten finns inte.", 404);
+  return item;
+}
+
+const choices = (names) => names.map((name) => ({ id: id(), name }));
+export function newShop(name, owner, currency = "SEK", theme = "sage") {
+  return {
+    id: id(),
+    name: string(name, "Butiksnamn"),
+    description: "",
+    logo: "",
+    theme,
+    currency,
+    members: [{ userId: owner.id, role: "owner" }],
+    categories: choices([
+      "Stickers",
+      "Prints",
+      "Keychains",
+      "Plushies",
+      "Övrigt",
+    ]),
+    makers: choices([owner.name]),
+    payments: choices(["Swish", "Kort", "Kontant"]),
+    inventory: [],
+    sales: [],
+    archives: [],
+    events: [],
+    tasks: [],
+    commissions: [],
+    activeEventId: null,
+  };
+}
+const relativeDay = (offset) => {
+  const now = new Date();
+  now.setDate(now.getDate() + offset);
+  return [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
+};
+export const timestamp = () => new Date().toISOString();
+function seedShop(owner, alternate = false) {
+  const shop = newShop(
+    alternate ? "Fern & Paper" : "Studio Mallow",
+    owner,
+    alternate ? "EUR" : "SEK",
+    alternate ? "lavender" : "sage",
+  );
+  shop.description = alternate
+    ? "Illustrationer och små pappersskatter"
+    : "Små handgjorda skatter till Artist Alley";
+  shop.makers = choices(alternate ? ["Alex"] : ["Moa", "Sam", "Moa & Sam"]);
+  shop.payments = choices(
+    alternate ? ["Kort", "Kontant"] : ["Swish", "Kort", "Kontant"],
+  );
+  const items = alternate
+    ? [
+        ["Botanical print", "Prints", 1600, 14, 20, ""],
+        ["Forest sticker", "Stickers", 400, 26, 30, ""],
+        ["Mini art card", "Prints", 600, 0, 10, ""],
+      ]
+    : [
+        ["Cloud Bunny", "Plushies", 28000, 4, 12, "Cloud collection"],
+        ["Bee Keychain", "Keychains", 8500, 8, 20, ""],
+        ["Little Strawberry", "Plushies", 15000, 0, 10, "Garden friends"],
+        ["Moon Sticker", "Stickers", 3500, 37, 40, ""],
+        ["Botanical A5", "Prints", 12000, 15, null, ""],
+        ["Flower Charm", "Keychains", 9500, 6, 12, "Garden friends"],
+        ["Pastel sticker sheet", "Stickers", 6500, 22, null, ""],
+        ["Pocket Frog", "Plushies", 18000, 3, 10, "Garden friends"],
+      ];
+  shop.inventory = items.map(
+    ([name, category, priceCents, quantity, goal, group], i) => ({
+      id: id(),
+      name,
+      categoryId: shop.categories.find((c) => c.name === category).id,
+      makerId: shop.makers[i % (alternate ? 1 : 2)].id,
+      priceCents,
+      quantity,
+      goal,
+      group,
+      image: "",
+    }),
+  );
+  shop.events = [
+    {
+      id: id(),
+      name: alternate ? "Spring Art Market" : "Artist Alley – Vårmarknad",
+      date: relativeDay(18),
+      location: alternate ? "Malmö" : "Göteborg",
+      description: "Bord, display och nya produkter.",
+    },
+    {
+      id: id(),
+      name: alternate ? "Illustration Fair" : "Sommarcon",
+      date: relativeDay(62),
+      location: "Stockholm",
+      description: "Förbered sortimentet.",
+    },
+  ];
+  shop.tasks = [
+    {
+      id: id(),
+      name: "Packa produkter",
+      date: shop.events[0].date,
+      makerId: shop.makers[0].id,
+      done: false,
+    },
+    {
+      id: id(),
+      name: "Skriv ut prislappar",
+      date: shop.events[0].date,
+      makerId: shop.makers.at(-1).id,
+      done: true,
+    },
+    {
+      id: id(),
+      name: "Kontrollera betalningar",
+      date: shop.events[0].date,
+      makerId: null,
+      done: false,
+    },
+  ];
+  shop.commissions = [
+    {
+      id: id(),
+      name: alternate ? "Personlig illustration" : "Specialbeställd kanin",
+      details: "Pastelltoner, enligt önskemål.",
+      priceCents: alternate ? 4500 : 45000,
+      makerId: shop.makers[0].id,
+      status: "working",
+      createdAt: timestamp(),
+    },
+    {
+      id: id(),
+      name: "Matchande nyckelringar",
+      details: "Två stycken.",
+      priceCents: alternate ? 2200 : 22000,
+      makerId: shop.makers[0].id,
+      status: "new",
+      createdAt: timestamp(),
+    },
+  ];
+  // Historik innehåller snapshots; butikens framtida inställningar ändrar inte gamla försäljningar.
+  const sold = shop.inventory.slice(0, 3).map((item, i) => ({
+    id: id(),
+    inventoryId: item.id,
+    name: item.name,
+    group: item.group,
+    priceCents: item.priceCents,
+    quantity: i + 2,
+    maker: labelOf(shop.makers, item.makerId),
+    payment: shop.payments[i % shop.payments.length].name,
+    date: timestamp(),
+  }));
+  shop.archives = [
+    {
+      id: id(),
+      name: alternate ? "Winter Art Fair" : "Vintermarknaden",
+      date: relativeDay(-23),
+      currency: shop.currency,
+      sales: sold,
+    },
+  ];
+  return shop;
+}
+
+export function createStore() {
+  const users = new Map(),
+    shops = new Map(),
+    sessions = new Map();
+  function passwordHash(password) {
+    const salt = randomBytes(16).toString("hex");
+    return { salt, hash: scryptSync(password, salt, 64).toString("hex") };
+  }
+  function account(name, email, password) {
+    name = string(name, "Namn", 80);
+    email = string(email, "E-post", 150).toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      fail("Ange en giltig e-postadress.");
+    if (
+      typeof password !== "string" ||
+      password.length < 8 ||
+      password.length > 128
+    )
+      fail("Lösenordet behöver vara 8–128 tecken.");
+    if ([...users.values()].some((user) => user.email === email))
+      fail("E-postadressen används redan.", 409);
+    const user = {
+      id: id(),
+      name,
+      email,
+      ...passwordHash(password),
+      demo: false,
+    };
+    return user;
+  }
+  function register(body) {
+    const user = account(body.name, body.email, body.password);
+    const shop = makeShop(body.shopName, user, body.currency);
+    users.set(user.id, user);
+    shops.set(shop.id, shop);
+    return session(user);
+  }
+  function makeShop(name, user, currency = "SEK", theme = "sage") {
+    if (!currencies.includes(currency) || !themes.includes(theme))
+      fail("Kontrollera valuta och tema.");
+    return newShop(name, user, currency, theme);
+  }
+  function demo() {
+    // Varje demoinloggning får egna kopior. Andra användare kan inte läsa eller ändra dem.
+    const user = { id: id(), name: "Alex", email: "", demo: true };
+    users.set(user.id, user);
+    for (const alternate of [false, true]) {
+      const shop = seedShop(user, alternate);
+      shops.set(shop.id, shop);
+    }
+    return session(user);
+  }
+  function login(body) {
+    const email = String(body.email ?? "")
+      .trim()
+      .toLowerCase();
+    const user = [...users.values()].find(
+      (item) => !item.demo && item.email === email,
+    );
+    if (
+      !user ||
+      typeof body.password !== "string" ||
+      body.password.length > 128 ||
+      !timingSafeEqual(
+        Buffer.from(user.hash, "hex"),
+        scryptSync(body.password, user.salt, 64),
+      )
+    )
+      fail("Fel e-postadress eller lösenord.", 401);
+    return session(user);
+  }
+  function safeUser(user) {
+    return { id: user.id, name: user.name, email: user.email, demo: user.demo };
+  }
+  function myShops(user) {
+    return [...shops.values()]
+      .filter((shop) => shop.members.some((m) => m.userId === user.id))
+      .map((shop) => ({
+        id: shop.id,
+        name: shop.name,
+        logo: shop.logo,
+        theme: shop.theme,
+        currency: shop.currency,
+        role: shop.members.find((m) => m.userId === user.id).role,
+      }));
+  }
+  function session(user) {
+    const token = randomBytes(32).toString("hex");
+    sessions.set(token, {
+      userId: user.id,
+      expiresAt: Date.now() + 12 * 60 * 60 * 1000,
+    });
+    return { token, user: safeUser(user), shops: myShops(user) };
+  }
+  function authenticate(token) {
+    const entry = sessions.get(token);
+    if (!entry || entry.expiresAt < Date.now()) {
+      sessions.delete(token);
+      fail("Logga in igen.", 401);
+    }
+    return users.get(entry.userId);
+  }
+  function access(user, shopId) {
+    const shop = shops.get(shopId);
+    const membership = shop?.members.find((m) => m.userId === user.id);
+    // Lämna aldrig ut en annan butiks data, även om man känner till dess ID.
+    if (!membership) fail("Butiken finns inte eller är inte tillgänglig.", 404);
+    return { shop, role: membership.role };
+  }
+  function view(shop, role) {
+    const { members, ...data } = shop;
+    return {
+      ...data,
+      role,
+      members: members.map((m) => {
+        const user = users.get(m.userId);
+        return {
+          userId: m.userId,
+          name: user?.name ?? "Okänd",
+          email: role === "owner" ? user?.email : undefined,
+          role: m.role,
+        };
+      }),
+    };
+  }
+  function createShop(user, body) {
+    const shop = makeShop(body.name, user, body.currency, body.theme);
+    shops.set(shop.id, shop);
+    return view(shop, "owner");
+  }
+  function addMember(shop, body) {
+    const email = string(body.email, "E-post", 150).toLowerCase();
+    const user = [...users.values()].find((u) => !u.demo && u.email === email);
+    if (!user)
+      fail("Testkontot finns inte. Be personen skapa ett konto först.");
+    if (shop.members.some((m) => m.userId === user.id))
+      fail("Personen tillhör redan butiken.", 409);
+    shop.members.push({ userId: user.id, role: "member" });
+  }
+  return {
+    users,
+    shops,
+    sessions,
+    register,
+    demo,
+    login,
+    safeUser,
+    myShops,
+    authenticate,
+    access,
+    view,
+    createShop,
+    addMember,
+  };
+}
+
+export function inventoryInput(shop, body) {
+  return {
+    name: string(body.name, "Produktnamn"),
+    group: string(body.group ?? "", "Produktgrupp", 100, true),
+    categoryId: memberOf(shop.categories, body.categoryId, "kategori", true),
+    makerId: memberOf(shop.makers, body.makerId, "maker", true),
+    priceCents: price(body.priceCents),
+    quantity: integer(body.quantity, "Antal i lager"),
+    goal: body.goal == null ? null : integer(body.goal, "Tillverkningsmål", 1),
+    image: image(body.image ?? ""),
+  };
+}
+export function saleInput(shop, body) {
+  const product = body.inventoryId
+    ? getItem(shop.inventory, body.inventoryId)
+    : null;
+  const quantity = integer(body.quantity, "Antal", 1);
+  const makerId = memberOf(shop.makers, body.makerId, "maker");
+  const paymentId = memberOf(shop.payments, body.paymentId, "betalsätt");
+  const sale = {
+    id: id(),
+    inventoryId: product?.id ?? null,
+    name: product?.name ?? string(body.name, "Produktnamn"),
+    group: product?.group ?? "",
+    priceCents: price(body.priceCents),
+    quantity,
+    maker: labelOf(shop.makers, makerId),
+    payment: labelOf(shop.payments, paymentId),
+    date: timestamp(),
+  };
+  if (product && product.quantity < quantity)
+    fail("Det finns inte tillräckligt i lager.", 409);
+  return { sale, product };
+}
+export function updateSettings(shop, body) {
+  const next = {
+    name: string(body.name, "Butiksnamn"),
+    description: string(body.description ?? "", "Beskrivning", 200, true),
+    logo: image(body.logo ?? ""),
+    theme: body.theme,
+    currency: body.currency,
+  };
+  if (!themes.includes(next.theme) || !currencies.includes(next.currency))
+    fail("Kontrollera tema och valuta.");
+  if (
+    next.currency !== shop.currency &&
+    [shop.inventory, shop.sales, shop.archives, shop.commissions].some(
+      (rows) => rows.length,
+    )
+  )
+    fail(
+      "Valutan kan inte ändras när butiken har sparade produkter eller försäljningar.",
+    );
+  for (const key of ["categories", "makers", "payments"]) {
+    if (
+      !Array.isArray(body[key]) ||
+      body[key].length > 40 ||
+      (key !== "categories" && !body[key].length)
+    )
+      fail("Inställningslistan är ogiltig.");
+    const old = shop[key],
+      usedIds = new Set(),
+      usedNames = new Set();
+    next[key] = body[key].map((item) => {
+      const name = string(item.name, "Namn", 60);
+      let optionId = item.id;
+      if (optionId && !old.some((option) => option.id === optionId))
+        fail("Ogiltigt alternativ.");
+      if (!optionId) optionId = id();
+      if (usedIds.has(optionId) || usedNames.has(name.toLocaleLowerCase("sv")))
+        fail("Namnen måste vara unika.");
+      usedIds.add(optionId);
+      usedNames.add(name.toLocaleLowerCase("sv"));
+      return { id: optionId, name };
+    });
+  }
+  for (const item of shop.inventory) {
+    if (
+      item.categoryId &&
+      !next.categories.some((c) => c.id === item.categoryId)
+    )
+      fail("Flytta produkter från kategorin innan du tar bort den.");
+    if (item.makerId && !next.makers.some((m) => m.id === item.makerId))
+      fail("Byt maker på berörda produkter först.");
+  }
+  for (const item of [...shop.commissions, ...shop.tasks])
+    if (item.makerId && !next.makers.some((m) => m.id === item.makerId))
+      fail("Byt maker på tilldelade uppgifter och commissions först.");
+  Object.assign(shop, next);
+}

@@ -1,0 +1,326 @@
+import { useState } from "react";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  CheckCircle2,
+  Trash2,
+  MapPin,
+} from "lucide-react";
+import {
+  Button,
+  Panel,
+  Empty,
+  Field,
+  SelectOptions,
+  Modal,
+  FormActions,
+  ErrorText,
+  useFormSubmit,
+} from "../components/UI";
+import { today, dayKey, localDate, dateText, nameOf } from "../utils";
+function AddForm({ shop, mode, day, onClose, mutate }) {
+  const [values, setValues] = useState({
+    name: "",
+    date: day,
+    location: "",
+    description: "",
+    makerId: "",
+  });
+  const change = (key, value) => setValues((v) => ({ ...v, [key]: value }));
+  const form = useFormSubmit(onClose, (body) =>
+    mutate(mode === "event" ? "/events" : "/tasks", "POST", body),
+  );
+  return (
+    <Modal
+      title={mode === "event" ? "Nytt event" : "Ny uppgift"}
+      onClose={onClose}
+    >
+      <form className="stack" onSubmit={(e) => form.submit(e, values)}>
+        <Field label="Namn">
+          <input
+            required
+            value={values.name}
+            onChange={(e) => change("name", e.target.value)}
+          />
+        </Field>
+        <Field label="Datum">
+          <input
+            type="date"
+            required
+            value={values.date}
+            onChange={(e) => change("date", e.target.value)}
+          />
+        </Field>
+        {mode === "event" ? (
+          <>
+            <Field label="Plats">
+              <input
+                value={values.location}
+                onChange={(e) => change("location", e.target.value)}
+              />
+            </Field>
+            <Field label="Beskrivning">
+              <textarea
+                rows={3}
+                value={values.description}
+                onChange={(e) => change("description", e.target.value)}
+              />
+            </Field>
+          </>
+        ) : (
+          <Field label="Tilldela maker">
+            <SelectOptions
+              options={shop.makers}
+              blank="Ingen tilldelning"
+              value={values.makerId}
+              onChange={(e) => change("makerId", e.target.value)}
+            />
+          </Field>
+        )}
+        <ErrorText message={form.error} />
+        <FormActions busy={form.busy} onClose={onClose} />
+      </form>
+    </Modal>
+  );
+}
+export default function Calendar({ shop, mutate }) {
+  const [selected, setSelected] = useState(today),
+    [month, setMonth] = useState(() => today().slice(0, 7)),
+    [mode, setMode] = useState("");
+  const first = localDate(month + "-01"),
+    [y, m] = month.split("-").map(Number),
+    offset = (first.getDay() + 6) % 7,
+    count = new Date(y, m, 0).getDate();
+  const cells = Array.from(
+    { length: Math.ceil((offset + count) / 7) * 7 },
+    (_, i) => new Date(y, m - 1, i - offset + 1),
+  );
+  const move = (delta) =>
+    setMonth(dayKey(new Date(y, m - 1 + delta, 1)).slice(0, 7));
+  const choose = (day) => {
+    setSelected(day);
+    setMonth(day.slice(0, 7));
+  };
+  const events = shop.events.filter((e) => e.date === selected),
+    tasks = shop.tasks.filter((t) => t.date === selected);
+  const remove = (path) => {
+    if (window.confirm("Ta bort posten?"))
+      mutate(path, "DELETE").catch(() => {});
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <h1>Kalender</h1>
+          <p>Planera konvent och checklistor inför nästa event.</p>
+        </div>
+        <Button icon={Plus} onClick={() => setMode("event")}>
+          Nytt event
+        </Button>
+      </div>
+      <div className="calendar-layout">
+        <Panel className="calendar-panel">
+          <div className="calendar-header">
+            <h2>
+              <CalendarDays size={21} />
+              {new Intl.DateTimeFormat("sv-SE", {
+                month: "long",
+                year: "numeric",
+              }).format(first)}
+            </h2>
+            <div className="calendar-nav">
+              <Button
+                variant="icon"
+                aria-label="Föregående månad"
+                onClick={() => move(-1)}
+              >
+                <ChevronLeft />
+              </Button>
+              <Button variant="secondary" onClick={() => choose(today())}>
+                Idag
+              </Button>
+              <Button
+                variant="icon"
+                aria-label="Nästa månad"
+                onClick={() => move(1)}
+              >
+                <ChevronRight />
+              </Button>
+            </div>
+          </div>
+          <div className="calendar-grid">
+            {["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"].map((d) => (
+              <span className="weekday" key={d}>
+                {d}
+              </span>
+            ))}
+            {cells.map((d) => {
+              const key = dayKey(d),
+                e = shop.events.filter((e) => e.date === key),
+                t = shop.tasks.filter((t) => t.date === key && !t.done);
+              return (
+                <button
+                  key={key}
+                  aria-label={dateText(key)}
+                  aria-pressed={key === selected}
+                  className={
+                    "calendar-day " +
+                    (key === selected ? "selected " : "") +
+                    (key === today() ? "today " : "") +
+                    (key.startsWith(month) ? "" : "outside")
+                  }
+                  onClick={() => choose(key)}
+                >
+                  <strong>{d.getDate()}</strong>
+                  {e.slice(0, 2).map((item) => (
+                    <span key={item.id} className="calendar-event">
+                      {item.name}
+                    </span>
+                  ))}
+                  {t.length > 0 && <small>{t.length} uppg.</small>}
+                  {e.length > 2 && <small>+{e.length - 2}</small>}
+                </button>
+              );
+            })}
+          </div>
+        </Panel>
+        <div className="stack">
+          <Panel
+            title={dateText(selected)}
+            icon={CalendarDays}
+            action={
+              <Button
+                variant="icon"
+                aria-label="Nytt event för dagen"
+                onClick={() => setMode("event")}
+              >
+                <Plus size={19} />
+              </Button>
+            }
+          >
+            {events.length ? (
+              events.map((e) => (
+                <div className="event-detail" key={e.id}>
+                  <div>
+                    <strong>{e.name}</strong>
+                    {e.location && (
+                      <small>
+                        <MapPin size={14} />
+                        {e.location}
+                      </small>
+                    )}
+                    {e.description && <p>{e.description}</p>}
+                  </div>
+                  <Button
+                    variant="icon"
+                    aria-label={"Ta bort " + e.name}
+                    onClick={() => remove("/events/" + e.id)}
+                  >
+                    <Trash2 size={16} />
+                  </Button>
+                </div>
+              ))
+            ) : (
+              <Empty icon={CalendarDays} title="Inga event" />
+            )}
+          </Panel>
+          <Panel
+            title="Checklista"
+            icon={CheckCircle2}
+            action={
+              <Button
+                variant="icon"
+                aria-label="Ny uppgift"
+                onClick={() => setMode("task")}
+              >
+                <Plus size={19} />
+              </Button>
+            }
+          >
+            {tasks.length ? (
+              <ul className="check-list">
+                {tasks.map((t) => (
+                  <li key={t.id}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={t.done}
+                        onChange={() =>
+                          mutate("/tasks/" + t.id, "PATCH", {
+                            done: !t.done,
+                          }).catch(() => {})
+                        }
+                      />
+                      <span className={t.done ? "completed" : ""}>
+                        {t.name}
+                        <small>{nameOf(shop.makers, t.makerId)}</small>
+                      </span>
+                    </label>
+                    <Button
+                      variant="icon"
+                      aria-label={"Ta bort " + t.name}
+                      onClick={() => remove("/tasks/" + t.id)}
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty icon={CheckCircle2} title="Inga uppgifter" />
+            )}
+            <Button
+              variant="secondary"
+              icon={Plus}
+              className="full"
+              onClick={() => setMode("task")}
+            >
+              Lägg till uppgift
+            </Button>
+          </Panel>
+        </div>
+      </div>
+      <Panel title="Kommande event" icon={CalendarDays}>
+        <div className="upcoming-grid">
+          {shop.events
+            .filter((e) => e.date >= today())
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map((e) => (
+              <button
+                key={e.id}
+                className="upcoming-item"
+                onClick={() => choose(e.date)}
+              >
+                <div className="date-box">
+                  <strong>{e.date.slice(-2)}</strong>
+                  <small>
+                    {new Intl.DateTimeFormat("sv-SE", {
+                      month: "short",
+                    }).format(localDate(e.date))}
+                  </small>
+                </div>
+                <div>
+                  <strong>{e.name}</strong>
+                  <small>{e.location || dateText(e.date)}</small>
+                </div>
+              </button>
+            ))}
+          {!shop.events.some((e) => e.date >= today()) && (
+            <Empty title="Inga kommande event" />
+          )}
+        </div>
+      </Panel>
+      {mode && (
+        <AddForm
+          shop={shop}
+          mode={mode}
+          day={selected}
+          mutate={mutate}
+          onClose={() => setMode("")}
+        />
+      )}
+    </>
+  );
+}

@@ -1,0 +1,196 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { createApp } from "../server/app.js";
+let server, base;
+before(async () => {
+  server = createApp().listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  base = "http://127.0.0.1:" + server.address().port + "/api";
+});
+after(() => new Promise((r) => server.close(r)));
+async function call(path, method = "GET", token, body, status = 200) {
+  const res = await fetch(base + path, {
+    method,
+    headers: {
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const result = await res.json();
+  assert.equal(res.status, status, JSON.stringify(result));
+  return result;
+}
+const register = (name, email) =>
+  call(
+    "/auth/register",
+    "POST",
+    null,
+    {
+      name,
+      email,
+      password: "test-password",
+      shopName: name + " Studio",
+      currency: "SEK",
+    },
+    201,
+  );
+const shopPath = (session) => "/shops/" + session.shops[0].id;
+test("Testkonton, autentisering och butiksisolering", async () => {
+  await call("/me", "GET", null, undefined, 401);
+  const a = await register("Alice", "alice@example.test"),
+    b = await register("Bob", "bob@example.test");
+  assert.notEqual(a.shops[0].id, b.shops[0].id);
+  assert.equal(a.user.hash, undefined);
+  await call(shopPath(a), "GET", b.token, undefined, 404);
+  await call(shopPath(a) + "/inventory", "POST", b.token, {}, 404);
+  await call(shopPath(a) + "/settings", "PATCH", b.token, {}, 404);
+  await call(
+    "/auth/login",
+    "POST",
+    null,
+    { email: "alice@example.test", password: "bad" },
+    401,
+  );
+  assert.equal(
+    (
+      await call("/auth/login", "POST", null, {
+        email: "alice@example.test",
+        password: "test-password",
+      })
+    ).user.id,
+    a.user.id,
+  );
+  const created = await call(
+    "/shops",
+    "POST",
+    a.token,
+    { name: "Second", currency: "EUR", theme: "rose" },
+    201,
+  );
+  assert.equal(created.inventory.length, 0);
+  assert.equal((await call("/me", "GET", a.token)).shops.length, 2);
+});
+test("Demo får egna kopior, teman och valuta", async () => {
+  const a = await call("/auth/demo", "POST", null, {}, 201),
+    b = await call("/auth/demo", "POST", null, {}, 201);
+  assert.equal(a.shops.length, 2);
+  assert.notEqual(a.shops[0].theme, a.shops[1].theme);
+  await call(shopPath(a), "GET", b.token, undefined, 404);
+  assert.notEqual(
+    (await call(shopPath(a), "GET", a.token)).inventory[0].id,
+    (await call(shopPath(b), "GET", b.token)).inventory[0].id,
+  );
+});
+test("Inventory, noll i lager, tillverkningsmål, försäljning och arkivering", async () => {
+  const a = await register("Maker", "maker@example.test"),
+    p = shopPath(a),
+    t = a.token;
+  let s = await call(p, "GET", t);
+  const product = {
+    name: "Blå",
+    group: "Potion",
+    categoryId: s.categories[0].id,
+    makerId: s.makers[0].id,
+    quantity: 0,
+    goal: 10,
+    image: "",
+    priceCents: 8500,
+  };
+  s = await call(p + "/inventory", "POST", t, product);
+  const item = s.inventory[0];
+  assert.equal(item.quantity, 0);
+  assert.equal(item.goal, 10);
+  assert.equal(item.image, "");
+  s = await call(p + "/inventory/" + item.id + "/adjust", "POST", t, {
+    delta: 2,
+  });
+  assert.equal(s.inventory[0].quantity, 2);
+  await call(
+    p + "/inventory/" + item.id,
+    "PATCH",
+    t,
+    { ...product, expectedQuantity: 0 },
+    409,
+  );
+  const sale = {
+    inventoryId: item.id,
+    quantity: 1,
+    priceCents: 8500,
+    makerId: s.makers[0].id,
+    paymentId: s.payments[0].id,
+  };
+  await call(p + "/sales", "POST", t, { ...sale, quantity: 3 }, 409);
+  s = await call(p + "/sales", "POST", t, sale);
+  assert.equal(s.inventory[0].quantity, 1);
+  assert.equal(s.sales[0].group, "Potion");
+  await call(p + "/inventory/" + item.id, "DELETE", t, undefined, 409);
+  s = await call(p + "/sales/" + s.sales[0].id, "DELETE", t);
+  assert.equal(s.inventory[0].quantity, 2);
+  s = await call(p + "/sales", "POST", t, sale);
+  s = await call(p + "/archives", "POST", t, {
+    name: "Winter Market",
+    date: "2026-12-31",
+  });
+  assert.equal(s.inventory[0].quantity, 1);
+  assert.equal(s.sales.length, 0);
+  assert.equal(s.archives[0].sales[0].group, "Potion");
+  let next = {
+    ...s,
+    name: "New name",
+    theme: "rose",
+    makers: s.makers.map((m) => ({ ...m, name: "New Maker" })),
+  };
+  s = await call(p + "/settings", "PATCH", t, next);
+  assert.equal(s.theme, "rose");
+  assert.equal(s.inventory[0].makerId, item.makerId);
+  assert.equal(s.archives[0].sales[0].maker, "Maker");
+  await call(p + "/settings", "PATCH", t, { ...s, currency: "EUR" }, 400);
+});
+test("Medlemskap, ägarinställningar, kalender och commissions", async () => {
+  const a = await register("Owner", "owner@example.test"),
+    b = await register("Member", "member@example.test"),
+    p = shopPath(a),
+    t = a.token;
+  let s = await call(p + "/members", "POST", t, {
+    email: "member@example.test",
+  });
+  assert.equal(s.members.length, 2);
+  assert.equal((await call(p, "GET", b.token)).role, "member");
+  await call(p + "/settings", "PATCH", b.token, s, 403);
+  s = await call(p + "/events", "POST", b.token, {
+    name: "Art Market",
+    date: "2027-02-26",
+    location: "Göteborg",
+  });
+  assert.equal(s.events[0].date, "2027-02-26");
+  s = await call(p + "/tasks", "POST", t, {
+    name: "Packa",
+    date: "2027-02-26",
+    makerId: s.makers[0].id,
+  });
+  s = await call(p + "/tasks/" + s.tasks[0].id, "PATCH", b.token, {
+    done: true,
+  });
+  assert.equal(s.tasks[0].done, true);
+  s = await call(p + "/commissions", "POST", t, {
+    name: "Bunny",
+    priceCents: 15000,
+    makerId: s.makers[0].id,
+  });
+  let c = s.commissions[0];
+  await call(
+    p + "/commissions/" + c.id,
+    "PATCH",
+    t,
+    { status: "archived" },
+    400,
+  );
+  await call(p + "/commissions/" + c.id, "PATCH", t, { status: "done" });
+  s = await call(p + "/commissions/" + c.id, "PATCH", t, {
+    status: "archived",
+  });
+  assert.equal(s.commissions[0].status, "archived");
+  await call(p + "/members/" + b.user.id, "DELETE", t);
+  await call(p, "GET", b.token, undefined, 404);
+});
