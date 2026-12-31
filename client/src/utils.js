@@ -1,5 +1,5 @@
-export const money = (cents, currency) =>
-  new Intl.NumberFormat("sv-SE", {
+export const money = (cents, currency, locale = "en-GB") =>
+  new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
     maximumFractionDigits: 2,
@@ -24,8 +24,8 @@ export function dayKey(date) {
 export function localDate(value) {
   return new Date(value.includes("T") ? value : value + "T12:00:00");
 }
-export const dateText = (value) =>
-  new Intl.DateTimeFormat("sv-SE", {
+export const dateText = (value, locale = "en-GB") =>
+  new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",

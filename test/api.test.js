@@ -194,3 +194,269 @@ test("Medlemskap, ägarinställningar, kalender och commissions", async () => {
   await call(p + "/members/" + b.user.id, "DELETE", t);
   await call(p, "GET", b.token, undefined, 404);
 });
+
+test("Registrering utan butik och onboarding med anpassad mall", async () => {
+  const a = await call(
+    "/auth/register",
+    "POST",
+    null,
+    {
+      name: "Creator",
+      email: "onboarding@example.test",
+      password: "test-password",
+    },
+    201,
+  );
+  assert.deepEqual(a.shops, []);
+  assert.deepEqual((await call("/me", "GET", a.token)).shops, []);
+  const modules = {
+    sales: false,
+    inventory: false,
+    production: false,
+    calendar: true,
+    commissions: true,
+    history: false,
+  };
+  const input = {
+    name: "Illustration Studio",
+    currency: "EUR",
+    theme: "lavender",
+    template: "commissions",
+    modules,
+  };
+  await call("/shops", "POST", a.token, { ...input, template: "unknown" }, 400);
+  await call(
+    "/shops",
+    "POST",
+    a.token,
+    { ...input, modules: { ...modules, production: true } },
+    400,
+  );
+  await call(
+    "/shops",
+    "POST",
+    a.token,
+    { ...input, modules: { ...modules, calendar: "true" } },
+    400,
+  );
+  const created = await call("/shops", "POST", a.token, input, 201);
+  assert.equal(created.template, "commissions");
+  assert.equal(created.theme, "lavender");
+  assert.deepEqual(created.modules, modules);
+  assert.deepEqual(
+    created.categories.map((c) => c.name),
+    ["Digital", "Traditional", "Custom orders"],
+  );
+  assert.deepEqual(created.inventory, []);
+  assert.deepEqual(created.sales, []);
+  assert.deepEqual(
+    (await call("/me", "GET", a.token)).shops.map((s) => s.id),
+    [created.id],
+  );
+  const p = "/shops/" + created.id;
+  await call(p + "/sales", "POST", a.token, {}, 403);
+  await call(p + "/inventory", "POST", a.token, {}, 403);
+  await call(
+    p + "/commissions",
+    "POST",
+    a.token,
+    { name: "Portrait", priceCents: 1200 },
+    200,
+  );
+  const custom = await call(
+    "/shops",
+    "POST",
+    a.token,
+    { name: "Blank", template: "custom" },
+    201,
+  );
+  assert.equal(custom.categories.length, 0);
+  assert.ok(Object.values(custom.modules).every((v) => v === false));
+  assert.deepEqual((await call(p, "GET", a.token)).modules, modules);
+});
+
+test("Modul- och dashboardinställningar är separata och bevarar data", async () => {
+  const a = await register("Toggle", "toggle@example.test"),
+    b = await register("Visitor", "visitor@example.test"),
+    p = shopPath(a),
+    t = a.token;
+  let s = await call(p, "GET", t);
+  s = await call(p + "/inventory", "POST", t, {
+    name: "Charm",
+    priceCents: 500,
+    quantity: 3,
+    goal: 8,
+  });
+  const item = s.inventory[0];
+  s = await call(p + "/members", "POST", t, { email: "visitor@example.test" });
+  const disabled = {
+    ...s.modules,
+    production: false,
+    calendar: false,
+    commissions: false,
+  };
+  const dashboard = { ...s.dashboard, sales: false };
+  await call(
+    p + "/settings",
+    "PATCH",
+    b.token,
+    { ...s, modules: disabled },
+    403,
+  );
+  await call(
+    p + "/settings",
+    "PATCH",
+    t,
+    { ...s, dashboard: { sales: false } },
+    400,
+  );
+  s = await call(p + "/settings", "PATCH", t, {
+    ...s,
+    modules: disabled,
+    dashboard,
+  });
+  assert.equal(s.dashboard.sales, false);
+  assert.equal(s.modules.sales, true); // Att dölja ett kort stänger inte av modulen.
+  assert.equal(s.inventory[0].goal, 8);
+  await call(
+    p + "/inventory/" + item.id,
+    "PATCH",
+    t,
+    { ...item, goal: 10, expectedQuantity: 3 },
+    403,
+  );
+  s = await call(p + "/inventory/" + item.id, "PATCH", t, {
+    ...item,
+    name: "New Charm",
+    expectedQuantity: 3,
+  });
+  assert.equal(s.inventory[0].goal, 8);
+  await call(p + "/events", "POST", t, {}, 403);
+  await call(p + "/tasks", "POST", b.token, {}, 403);
+  await call(p + "/commissions", "POST", t, {}, 403);
+  s = await call(p + "/settings", "PATCH", t, {
+    ...s,
+    modules: { ...disabled, inventory: false },
+  });
+  await call(
+    p + "/inventory/" + item.id + "/adjust",
+    "POST",
+    t,
+    { delta: 1 },
+    403,
+  );
+  const sale = {
+    name: "Charm",
+    inventoryId: item.id,
+    quantity: 1,
+    priceCents: 500,
+    makerId: s.makers[0].id,
+    paymentId: s.payments[0].id,
+  };
+  await call(p + "/sales", "POST", t, sale, 403);
+  s = await call(p + "/sales", "POST", t, { ...sale, inventoryId: null });
+  assert.equal(s.sales.length, 1);
+  s = await call(p + "/settings", "PATCH", t, {
+    ...s,
+    modules: { ...s.modules, inventory: true, production: true },
+  });
+  assert.equal(s.inventory[0].goal, 8);
+  assert.equal(s.inventory[0].name, "New Charm");
+  assert.equal(s.inventory[0].quantity, 3);
+  assert.equal(s.sales.length, 1);
+});
+
+test("Språk är engelska som standard, valbart vid registrering och personligt per konto", async () => {
+  const owner = await call(
+    "/auth/register",
+    "POST",
+    null,
+    {
+      name: "Language owner",
+      email: "language-owner@example.test",
+      password: "test-password",
+      shopName: "Shared shop",
+    },
+    201,
+  );
+  const member = await call(
+    "/auth/register",
+    "POST",
+    null,
+    {
+      name: "Language member",
+      email: "language-member@example.test",
+      password: "test-password",
+      language: "sv",
+    },
+    201,
+  );
+  assert.equal(owner.user.language, "en");
+  assert.equal(member.user.language, "sv");
+  await call(
+    "/auth/register",
+    "POST",
+    null,
+    {
+      name: "Invalid language",
+      email: "invalid-language@example.test",
+      password: "test-password",
+      language: "xx",
+    },
+    400,
+  );
+  const p = shopPath(owner);
+  let shop = await call(p + "/members", "POST", owner.token, {
+    email: member.user.email,
+  });
+  assert.equal(shop.payments[1].name, "Card");
+  await call("/me/language", "PATCH", null, { language: "sv" }, 401);
+  await call("/me/language", "PATCH", owner.token, { language: "xx" }, 400);
+  await call("/me/language", "PATCH", owner.token, {}, 400);
+  const changed = await call("/me/language", "PATCH", owner.token, {
+    language: "sv",
+    userId: member.user.id,
+  });
+  assert.equal(changed.user.id, owner.user.id);
+  assert.equal(changed.user.language, "sv");
+  const memberChanged = await call("/me/language", "PATCH", member.token, {
+    language: "en",
+  });
+  assert.equal(memberChanged.user.language, "en");
+  const relogin = await call("/auth/login", "POST", null, {
+    email: owner.user.email,
+    password: "test-password",
+    language: "en",
+  });
+  assert.equal(relogin.user.language, "sv");
+  assert.equal((await call("/me", "GET", relogin.token)).user.language, "sv");
+  assert.equal((await call("/me", "GET", member.token)).user.language, "en");
+  // Delad butiksdata döps aldrig om när någon ändrar sitt kontospråk.
+  const after = await call(p, "GET", member.token);
+  assert.deepEqual(after.payments, shop.payments);
+  assert.deepEqual(after.categories, shop.categories);
+  const created = await call(
+    "/shops",
+    "POST",
+    relogin.token,
+    {
+      name: "Svensk butik",
+      template: "commissions",
+    },
+    201,
+  );
+  assert.deepEqual(
+    created.categories.map((c) => c.name),
+    ["Digitalt", "Traditionellt", "Specialbeställningar"],
+  );
+  const demo = await call("/auth/demo", "POST", null, {}, 201);
+  assert.equal(demo.user.language, "en");
+  const swedishDemo = await call(
+    "/auth/demo",
+    "POST",
+    null,
+    { language: "sv" },
+    201,
+  );
+  assert.equal(swedishDemo.user.language, "sv");
+});

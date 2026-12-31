@@ -41,6 +41,30 @@ Vid byggd frontend serverar Express även dist-mappen på http://localhost:5062.
 - `server/app.js` – API och medlemskapskontroll.
 - `test/` – API-tester med isolerad testserver.
 
+## Personal Workspace (0.2)
+
+Efter registrering skapar användaren sin första butik i fyra steg:
+butiksnamn, valuta och mall → valbara funktioner → färgtema → sammanfattning.
+Guiden öppnas även när en befintlig användare skapar ytterligare en butik.
+Mallarna Artist Alley, Handmade & Crafts, Commissions och Egen arbetsyta föreslår
+olika funktioner och produktkategorier, men lägger inte in fiktiv försäljning.
+
+- I Inställningar kan butikens ägare ändra aktiva moduler och välja dashboardkort.
+- Tillverkningsmål kräver Inventory. Överblick och Inställningar visas alltid.
+- Avstängda moduler döljs utan att radera tidigare data. API:t spärrar ändringar i avstängda moduler; arkivering tillhör Försäljning och Historik styr visningen av arkiven.
+- `shared/workspace.js` innehåller gemensamma butiksmallar, modulnycklar och dashboardval. De sparas i respektive butiks `template`, `modules` och `dashboard`.
+- `client/src/pages/Onboarding.jsx` innehåller guiden, och `client/src/components/WorkspaceOptions.jsx` innehåller val som återanvänds i Inställningar.
+- Demobutikerna har fortfarande alla befintliga funktioner aktiva.
+
+## Språk (English / Svenska)
+
+- Engelska är standardspråk vid första besöket. Välj English eller Svenska på inloggnings- och registreringssidan.
+- Språkvalet sparas på **kontot** (`user.language`), inte i butikens inställningar. Ändra det under Settings/Inställningar → Account settings/Kontoinställningar. Även medlemmar kan ändra sitt eget språk.
+- `shared/i18n.js` innehåller språk, översättningar och datum-/valutalocale. Svenska källtexter används som sökbara nycklar; använd `tr("Svensk text")` via `useTranslation()` i React-komponenter.
+- `client/src/i18n.jsx` innehåller språkcontexten och den gemensamma språkväxlaren. `PATCH /api/me/language` sparar kontopreferensen.
+- Förslag på kategorier och betalmetoder skapas på kontots valda språk. Befintliga produktnamn, kategorier, belopp, kalenderposter och annan butiksdata ändras inte när en användare byter språk.
+- Datum och valutaformat följer användarens språk; butikens valuta ändras inte. Kontots språk sparas fortfarande i arbetsminnet i demoläget.
+
 ## Funktioner i första versionen
 
 - Testkonton och butiksväxling. Varje butik har separat data, färgtema och inställningar.

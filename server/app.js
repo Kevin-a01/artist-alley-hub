@@ -1,4 +1,5 @@
 import express from "express";
+import { moduleEnabled } from "../shared/workspace.js";
 import {
   createStore,
   id,
@@ -28,7 +29,9 @@ export function createApp(store = createStore()) {
   api.post("/auth/register", (req, res) =>
     res.status(201).json(store.register(body(req))),
   );
-  api.post("/auth/demo", (_req, res) => res.status(201).json(store.demo()));
+  api.post("/auth/demo", (req, res) =>
+    res.status(201).json(store.demo(body(req))),
+  );
   api.post("/auth/login", (req, res) => res.json(store.login(body(req))));
 
   api.use((req, _res, next) => {
@@ -44,6 +47,9 @@ export function createApp(store = createStore()) {
       user: store.safeUser(req.user),
       shops: store.myShops(req.user),
     }),
+  );
+  api.patch("/me/language", (req, res) =>
+    res.json({ user: store.updateLanguage(req.user, body(req).language) }),
   );
   api.post("/auth/logout", (req, res) => {
     store.sessions.delete(req.token);
@@ -90,6 +96,21 @@ export function createApp(store = createStore()) {
     data(req, res);
   });
 
+  // Medlemskap kontrolleras först. Därefter spärras ändringar i avstängda moduler.
+  // Historik är skrivskyddad i sig; arkivering hör till försäljning.
+  for (const [module, paths] of [
+    ["inventory", ["/inventory"]],
+    ["sales", ["/sales", "/archives", "/active-event"]],
+    ["calendar", ["/events", "/tasks", "/active-event"]],
+    ["commissions", ["/commissions"]],
+  ]) {
+    shop.use(paths, (req, _res, next) => {
+      if (!moduleEnabled(req.shop, module))
+        fail("Funktionen är avstängd.", 403);
+      next();
+    });
+  }
+
   shop.post("/inventory", (req, res) => {
     req.shop.inventory.push({
       id: id(),
@@ -99,7 +120,7 @@ export function createApp(store = createStore()) {
   });
   shop.patch("/inventory/:id", (req, res) => {
     const product = getItem(req.shop.inventory, req.params.id);
-    const values = inventoryInput(req.shop, body(req));
+    const values = inventoryInput(req.shop, body(req), product);
     if (body(req).expectedQuantity !== product.quantity)
       fail("Lagersaldot har ändrats. Öppna produkten igen.", 409);
     Object.assign(product, values);
@@ -257,11 +278,9 @@ export function createApp(store = createStore()) {
   app.use((err, _req, res, _next) => {
     const status = err.status ?? 500;
     if (status >= 500) console.error("API error", err.message);
-    res
-      .status(status)
-      .json({
-        error: status >= 500 ? "Något gick fel i servern." : err.message,
-      });
+    res.status(status).json({
+      error: status >= 500 ? "Något gick fel i servern." : err.message,
+    });
   });
   return app;
 }

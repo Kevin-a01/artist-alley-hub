@@ -1,15 +1,10 @@
+import { useTranslation } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { Flower2, X } from "lucide-react";
 import { api } from "./api";
 import Layout from "./components/Layout";
-import {
-  Button,
-  Modal,
-  Field,
-  FormActions,
-  ErrorText,
-  useFormSubmit,
-} from "./components/UI";
+import { Button } from "./components/UI";
+import Onboarding from "./pages/Onboarding";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Inventory from "./pages/Inventory";
@@ -18,7 +13,7 @@ import Calendar from "./pages/Calendar";
 import History from "./pages/History";
 import Commissions from "./pages/Commissions";
 import Settings from "./pages/Settings";
-import { currencies, themeOptions } from "./utils";
+import { pageEnabled } from "../../shared/workspace.js";
 
 const pages = {
   overview: Dashboard,
@@ -38,57 +33,8 @@ const summary = (shop) =>
       shop[k],
     ]),
   );
-function CreateShop({ create, onClose }) {
-  const [values, setValues] = useState({
-    name: "",
-    theme: "sage",
-    currency: "SEK",
-  });
-  const update = (k, v) => setValues((s) => ({ ...s, [k]: v }));
-  const form = useFormSubmit(onClose, create);
-  return (
-    <Modal
-      title="Skapa en ny butik"
-      subtitle="En separat arbetsyta med egna produkter och inställningar."
-      onClose={onClose}
-    >
-      <form className="stack" onSubmit={(e) => form.submit(e, values)}>
-        <Field label="Butiksnamn">
-          <input
-            required
-            value={values.name}
-            onChange={(e) => update("name", e.target.value)}
-          />
-        </Field>
-        <Field label="Valuta">
-          <select
-            value={values.currency}
-            onChange={(e) => update("currency", e.target.value)}
-          >
-            {currencies.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Färgtema">
-          <select
-            value={values.theme}
-            onChange={(e) => update("theme", e.target.value)}
-          >
-            {themeOptions.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <ErrorText message={form.error} />
-        <FormActions busy={form.busy} onClose={onClose} label="Skapa butik" />
-      </form>
-    </Modal>
-  );
-}
 export default function App() {
+  const { t: tr, setLanguage } = useTranslation();
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN) || ""),
     [user, setUser] = useState(null),
     [shops, setShops] = useState([]),
@@ -129,6 +75,7 @@ export default function App() {
     sessionStorage.setItem(TOKEN, result.token);
     setToken(result.token);
     setUser(result.user);
+    setLanguage(result.user.language);
     setShops(result.shops);
     choose(
       result.shops.find((s) => s.id === sessionStorage.getItem(SHOP))?.id ||
@@ -143,6 +90,7 @@ export default function App() {
     api("/me", { token, signal: controller.signal })
       .then((result) => {
         setUser(result.user);
+        setLanguage(result.user.language);
         setShops(result.shops);
         choose(
           result.shops.find((s) => s.id === sessionStorage.getItem(SHOP))?.id ||
@@ -176,7 +124,7 @@ export default function App() {
     return () => controller.abort();
   }, [token, shopId, retry]);
   function navigate(next) {
-    setPage(next);
+    setPage(shop && pageEnabled(shop, next) ? next : "overview");
     setError("");
     window.scrollTo(0, 0);
   }
@@ -228,6 +176,25 @@ export default function App() {
       setBusy(false);
     }
   }
+  // Uppdatera bara den egna kontopreferensen. Butikens data berörs inte.
+  async function saveLanguage(language) {
+    const currentToken = token;
+    try {
+      const result = await api("/me/language", {
+        token,
+        method: "PATCH",
+        body: { language },
+      });
+      if (activeToken.current === currentToken) {
+        setUser(result.user);
+        setLanguage(result.user.language);
+      }
+    } catch (err) {
+      if (err.status === 401 && activeToken.current === currentToken)
+        logoutLocal();
+      throw err;
+    }
+  }
   function logout() {
     if (locked.current) return;
     api("/auth/logout", { token, method: "POST" }).catch(() => {});
@@ -235,10 +202,10 @@ export default function App() {
   }
   const errorBanner = error && (
     <div className="error global-error" role="alert">
-      <span>{error}</span>
+      <span>{tr(error)}</span>
       <Button
         variant="icon"
-        aria-label="Stäng felmeddelande"
+        aria-label={tr("Stäng felmeddelande")}
         onClick={() => setError("")}
       >
         <X size={17} />
@@ -246,16 +213,14 @@ export default function App() {
     </div>
   );
   if (!token) return <Auth onLogin={accept} />;
+  if (!loading && user && !shopId)
+    return <Onboarding create={create} logout={logout} />;
   if (loading || !user || !shop)
     return (
       <div className="loading-screen" data-theme="sage">
         <Flower2 size={35} />
         <h2>
-          {error
-            ? "Kunde inte öppna arbetsytan"
-            : user && !shopId
-              ? "Skapa din första butik"
-              : "Laddar arbetsytan…"}
+          {error ? tr("Kunde inte öppna arbetsytan") : tr("Laddar arbetsytan…")}
         </h2>
         {errorBanner}
         {error && (
@@ -265,27 +230,23 @@ export default function App() {
               setRetry((s) => s + 1);
             }}
           >
-            Försök igen
+            {tr("Försök igen")}
           </Button>
         )}
-        {user && !shopId && (
-          <Button onClick={() => setNewShop(true)}>Skapa butik</Button>
-        )}
         <Button variant="secondary" onClick={logout}>
-          Logga ut
+          {tr("Logga ut")}
         </Button>
-        {newShop && (
-          <CreateShop create={create} onClose={() => setNewShop(false)} />
-        )}
       </div>
     );
-  const Page = pages[page];
+  // En avstängd modul får aldrig vara den aktiva sidan.
+  const currentPage = pageEnabled(shop, page) ? page : "overview";
+  const Page = pages[currentPage];
   return (
     <Layout
       shop={shop}
       shops={shops}
       user={user}
-      page={page}
+      page={currentPage}
       navigate={navigate}
       switchShop={(id) => {
         if (!locked.current && id !== shopId) choose(id);
@@ -296,18 +257,19 @@ export default function App() {
       {errorBanner}
       {busy && (
         <div className="saving-indicator" role="status">
-          Sparar…
+          {tr("Sparar…")}
         </div>
       )}
       <Page
-        key={shop.id + ":" + page}
+        key={shop.id + ":" + currentPage}
         shop={shop}
         user={user}
         navigate={navigate}
         mutate={mutate}
+        saveLanguage={saveLanguage}
       />
       {newShop && (
-        <CreateShop create={create} onClose={() => setNewShop(false)} />
+        <Onboarding create={create} onClose={() => setNewShop(false)} />
       )}
     </Layout>
   );

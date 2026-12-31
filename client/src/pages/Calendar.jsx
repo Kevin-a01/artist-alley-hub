@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n";
 import { useState } from "react";
 import {
   CalendarDays,
@@ -21,6 +22,7 @@ import {
 } from "../components/UI";
 import { today, dayKey, localDate, dateText, nameOf } from "../utils";
 function AddForm({ shop, mode, day, onClose, mutate }) {
+  const { t: tr } = useTranslation();
   const [values, setValues] = useState({
     name: "",
     date: day,
@@ -34,18 +36,18 @@ function AddForm({ shop, mode, day, onClose, mutate }) {
   );
   return (
     <Modal
-      title={mode === "event" ? "Nytt event" : "Ny uppgift"}
+      title={mode === "event" ? tr("Nytt event") : tr("Ny uppgift")}
       onClose={onClose}
     >
       <form className="stack" onSubmit={(e) => form.submit(e, values)}>
-        <Field label="Namn">
+        <Field label={tr("Namn")}>
           <input
             required
             value={values.name}
             onChange={(e) => change("name", e.target.value)}
           />
         </Field>
-        <Field label="Datum">
+        <Field label={tr("Datum")}>
           <input
             type="date"
             required
@@ -55,13 +57,13 @@ function AddForm({ shop, mode, day, onClose, mutate }) {
         </Field>
         {mode === "event" ? (
           <>
-            <Field label="Plats">
+            <Field label={tr("Plats")}>
               <input
                 value={values.location}
                 onChange={(e) => change("location", e.target.value)}
               />
             </Field>
-            <Field label="Beskrivning">
+            <Field label={tr("Beskrivning")}>
               <textarea
                 rows={3}
                 value={values.description}
@@ -70,10 +72,10 @@ function AddForm({ shop, mode, day, onClose, mutate }) {
             </Field>
           </>
         ) : (
-          <Field label="Tilldela maker">
+          <Field label={tr("Tilldela maker")}>
             <SelectOptions
               options={shop.makers}
-              blank="Ingen tilldelning"
+              blank={tr("Ingen tilldelning")}
               value={values.makerId}
               onChange={(e) => change("makerId", e.target.value)}
             />
@@ -86,6 +88,7 @@ function AddForm({ shop, mode, day, onClose, mutate }) {
   );
 }
 export default function Calendar({ shop, mutate }) {
+  const { t: tr, locale } = useTranslation();
   const [selected, setSelected] = useState(today),
     [month, setMonth] = useState(() => today().slice(0, 7)),
     [mode, setMode] = useState("");
@@ -106,18 +109,18 @@ export default function Calendar({ shop, mutate }) {
   const events = shop.events.filter((e) => e.date === selected),
     tasks = shop.tasks.filter((t) => t.date === selected);
   const remove = (path) => {
-    if (window.confirm("Ta bort posten?"))
+    if (window.confirm(tr("Ta bort posten?")))
       mutate(path, "DELETE").catch(() => {});
   };
   return (
     <>
       <div className="page-heading">
         <div>
-          <h1>Kalender</h1>
-          <p>Planera konvent och checklistor inför nästa event.</p>
+          <h1>{tr("Kalender")}</h1>
+          <p>{tr("Planera konvent och checklistor inför nästa event.")}</p>
         </div>
         <Button icon={Plus} onClick={() => setMode("event")}>
-          Nytt event
+          {tr("Nytt event")}
         </Button>
       </div>
       <div className="calendar-layout">
@@ -125,7 +128,7 @@ export default function Calendar({ shop, mutate }) {
           <div className="calendar-header">
             <h2>
               <CalendarDays size={21} />
-              {new Intl.DateTimeFormat("sv-SE", {
+              {new Intl.DateTimeFormat(locale, {
                 month: "long",
                 year: "numeric",
               }).format(first)}
@@ -133,17 +136,17 @@ export default function Calendar({ shop, mutate }) {
             <div className="calendar-nav">
               <Button
                 variant="icon"
-                aria-label="Föregående månad"
+                aria-label={tr("Föregående månad")}
                 onClick={() => move(-1)}
               >
                 <ChevronLeft />
               </Button>
               <Button variant="secondary" onClick={() => choose(today())}>
-                Idag
+                {tr("Idag")}
               </Button>
               <Button
                 variant="icon"
-                aria-label="Nästa månad"
+                aria-label={tr("Nästa månad")}
                 onClick={() => move(1)}
               >
                 <ChevronRight />
@@ -151,7 +154,15 @@ export default function Calendar({ shop, mutate }) {
             </div>
           </div>
           <div className="calendar-grid">
-            {["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"].map((d) => (
+            {[
+              tr("Mån"),
+              tr("Tis"),
+              tr("Ons"),
+              tr("Tor"),
+              tr("Fre"),
+              tr("Lör"),
+              tr("Sön"),
+            ].map((d) => (
               <span className="weekday" key={d}>
                 {d}
               </span>
@@ -163,7 +174,7 @@ export default function Calendar({ shop, mutate }) {
               return (
                 <button
                   key={key}
-                  aria-label={dateText(key)}
+                  aria-label={dateText(key, locale)}
                   aria-pressed={key === selected}
                   className={
                     "calendar-day " +
@@ -179,7 +190,12 @@ export default function Calendar({ shop, mutate }) {
                       {item.name}
                     </span>
                   ))}
-                  {t.length > 0 && <small>{t.length} uppg.</small>}
+                  {t.length > 0 && (
+                    <small>
+                      {t.length}
+                      {tr(" uppg.")}
+                    </small>
+                  )}
                   {e.length > 2 && <small>+{e.length - 2}</small>}
                 </button>
               );
@@ -188,12 +204,12 @@ export default function Calendar({ shop, mutate }) {
         </Panel>
         <div className="stack">
           <Panel
-            title={dateText(selected)}
+            title={dateText(selected, locale)}
             icon={CalendarDays}
             action={
               <Button
                 variant="icon"
-                aria-label="Nytt event för dagen"
+                aria-label={tr("Nytt event för dagen")}
                 onClick={() => setMode("event")}
               >
                 <Plus size={19} />
@@ -215,7 +231,7 @@ export default function Calendar({ shop, mutate }) {
                   </div>
                   <Button
                     variant="icon"
-                    aria-label={"Ta bort " + e.name}
+                    aria-label={tr("Ta bort ") + e.name}
                     onClick={() => remove("/events/" + e.id)}
                   >
                     <Trash2 size={16} />
@@ -223,16 +239,16 @@ export default function Calendar({ shop, mutate }) {
                 </div>
               ))
             ) : (
-              <Empty icon={CalendarDays} title="Inga event" />
+              <Empty icon={CalendarDays} title={tr("Inga event")} />
             )}
           </Panel>
           <Panel
-            title="Checklista"
+            title={tr("Checklista")}
             icon={CheckCircle2}
             action={
               <Button
                 variant="icon"
-                aria-label="Ny uppgift"
+                aria-label={tr("Ny uppgift")}
                 onClick={() => setMode("task")}
               >
                 <Plus size={19} />
@@ -260,7 +276,7 @@ export default function Calendar({ shop, mutate }) {
                     </label>
                     <Button
                       variant="icon"
-                      aria-label={"Ta bort " + t.name}
+                      aria-label={tr("Ta bort ") + t.name}
                       onClick={() => remove("/tasks/" + t.id)}
                     >
                       <Trash2 size={16} />
@@ -269,7 +285,7 @@ export default function Calendar({ shop, mutate }) {
                 ))}
               </ul>
             ) : (
-              <Empty icon={CheckCircle2} title="Inga uppgifter" />
+              <Empty icon={CheckCircle2} title={tr("Inga uppgifter")} />
             )}
             <Button
               variant="secondary"
@@ -277,12 +293,12 @@ export default function Calendar({ shop, mutate }) {
               className="full"
               onClick={() => setMode("task")}
             >
-              Lägg till uppgift
+              {tr("Lägg till uppgift")}
             </Button>
           </Panel>
         </div>
       </div>
-      <Panel title="Kommande event" icon={CalendarDays}>
+      <Panel title={tr("Kommande event")} icon={CalendarDays}>
         <div className="upcoming-grid">
           {shop.events
             .filter((e) => e.date >= today())
@@ -296,19 +312,19 @@ export default function Calendar({ shop, mutate }) {
                 <div className="date-box">
                   <strong>{e.date.slice(-2)}</strong>
                   <small>
-                    {new Intl.DateTimeFormat("sv-SE", {
+                    {new Intl.DateTimeFormat(locale, {
                       month: "short",
                     }).format(localDate(e.date))}
                   </small>
                 </div>
                 <div>
                   <strong>{e.name}</strong>
-                  <small>{e.location || dateText(e.date)}</small>
+                  <small>{e.location || dateText(e.date, locale)}</small>
                 </div>
               </button>
             ))}
           {!shop.events.some((e) => e.date >= today()) && (
-            <Empty title="Inga kommande event" />
+            <Empty title={tr("Inga kommande event")} />
           )}
         </div>
       </Panel>

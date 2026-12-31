@@ -1,3 +1,5 @@
+import { useTranslation } from "../i18n";
+import { moduleEnabled } from "../../../shared/workspace.js";
 import { useState } from "react";
 import {
   ShoppingBag,
@@ -32,19 +34,20 @@ import {
 } from "../utils";
 
 export function SalesTable({ rows, currency, onDelete }) {
+  const { t: tr, locale } = useTranslation();
   return (
     <div className="table-scroll">
       <table>
         <thead>
           <tr>
-            <th>Produkt</th>
+            <th>{tr("Produkt")}</th>
             <th>Maker</th>
-            <th>Betalsätt</th>
-            <th>Antal</th>
-            <th>Belopp</th>
+            <th>{tr("Betalsätt")}</th>
+            <th>{tr("Antal")}</th>
+            <th>{tr("Belopp")}</th>
             {onDelete && (
               <th>
-                <span className="sr-only">Åtgärd</span>
+                <span className="sr-only">{tr("Åtgärd")}</span>
               </th>
             )}
           </tr>
@@ -62,13 +65,13 @@ export function SalesTable({ rows, currency, onDelete }) {
               </td>
               <td>{s.quantity}</td>
               <td className="nowrap">
-                {money(s.priceCents * s.quantity, currency)}
+                {money(s.priceCents * s.quantity, currency, locale)}
               </td>
               {onDelete && (
                 <td>
                   <Button
                     variant="icon"
-                    aria-label={"Ångra " + s.name}
+                    aria-label={tr("Ångra ") + s.name}
                     onClick={() => onDelete(s)}
                   >
                     <Trash2 size={16} />
@@ -83,6 +86,7 @@ export function SalesTable({ rows, currency, onDelete }) {
   );
 }
 function Picker({ shop, onPick, onClose }) {
+  const { t: tr, locale } = useTranslation();
   const [search, setSearch] = useState("");
   const items = shop.inventory.filter(
     (p) =>
@@ -91,15 +95,15 @@ function Picker({ shop, onPick, onClose }) {
   );
   return (
     <Modal
-      title="Välj från Inventory"
-      subtitle="Välj en produkt för att fylla i försäljningen."
+      title={tr("Välj från Inventory")}
+      subtitle={tr("Välj en produkt för att fylla i försäljningen.")}
       wide
       onClose={onClose}
     >
       <label className="search">
         <Search size={18} />
         <input
-          placeholder="Sök produkt eller grupp"
+          placeholder={tr("Sök produkt eller grupp")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -114,17 +118,21 @@ function Picker({ shop, onPick, onClose }) {
             <div>
               {p.group && <small>{p.group}</small>}
               <strong>{p.name}</strong>
-              <span>{money(p.priceCents, shop.currency)}</span>
-              <small>{p.quantity} i lager</small>
+              <span>{money(p.priceCents, shop.currency, locale)}</span>
+              <small>
+                {p.quantity}
+                {tr(" i lager")}
+              </small>
             </div>
           </button>
         ))}
       </div>
-      {!items.length && <Empty title="Inga produkter i lager" />}
+      {!items.length && <Empty title={tr("Inga produkter i lager")} />}
     </Modal>
   );
 }
 function ArchiveForm({ shop, mutate, onClose }) {
+  const { t: tr, locale } = useTranslation();
   const [name, setName] = useState(
       shop.events.find((e) => e.id === shop.activeEventId)?.name || "",
     ),
@@ -134,19 +142,21 @@ function ArchiveForm({ shop, mutate, onClose }) {
   );
   return (
     <Modal
-      title="Arkivera försäljning"
-      subtitle="Flyttar aktiva försäljningar till historiken. Lagersaldot ändras inte igen."
+      title={tr("Arkivera försäljning")}
+      subtitle={tr(
+        "Flyttar aktiva försäljningar till historiken. Lagersaldot ändras inte igen.",
+      )}
       onClose={onClose}
     >
       <form className="stack" onSubmit={(e) => form.submit(e, { name, date })}>
-        <Field label="Konvent eller tillfälle">
+        <Field label={tr("Konvent eller tillfälle")}>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
           />
         </Field>
-        <Field label="Datum">
+        <Field label={tr("Datum")}>
           <input
             type="date"
             value={date}
@@ -155,16 +165,22 @@ function ArchiveForm({ shop, mutate, onClose }) {
           />
         </Field>
         <div className="notice">
-          {shop.sales.length} försäljningar ·{" "}
-          {money(salesValue(shop.sales), shop.currency)}
+          {shop.sales.length}
+          {tr(" försäljningar ·")}{" "}
+          {money(salesValue(shop.sales), shop.currency, locale)}
         </div>
         <ErrorText message={form.error} />
-        <FormActions busy={form.busy} onClose={onClose} label="Arkivera" />
+        <FormActions
+          busy={form.busy}
+          onClose={onClose}
+          label={tr("Arkivera")}
+        />
       </form>
     </Modal>
   );
 }
 export default function Sales({ shop, mutate }) {
+  const { t: tr, locale } = useTranslation();
   const initial = () => ({
     name: "",
     price: "",
@@ -200,8 +216,12 @@ export default function Sales({ shop, mutate }) {
     <>
       <div className="page-heading">
         <div>
-          <h1>Försäljning</h1>
-          <p>Registrera produkter under konventet, arkivera när ni är klara.</p>
+          <h1>{tr("Försäljning")}</h1>
+          <p>
+            {tr("Registrera köp och arkivera när ni är klara.")}
+            {!moduleEnabled(shop, "history") &&
+              tr(" Aktivera Historik för att visa arkiverade köp.")}
+          </p>
         </div>
         <Button
           variant="secondary"
@@ -209,32 +229,32 @@ export default function Sales({ shop, mutate }) {
           disabled={!shop.sales.length}
           onClick={() => setArchive(true)}
         >
-          Arkivera försäljning
+          {tr("Arkivera försäljning")}
         </Button>
       </div>
       <div className="stats-grid three">
         <Stat
           icon={Coins}
-          label="Aktiv försäljning"
-          value={money(salesValue(shop.sales), shop.currency)}
-          detail="Ej arkiverat"
+          label={tr("Aktiv försäljning")}
+          value={money(salesValue(shop.sales), shop.currency, locale)}
+          detail={tr("Ej arkiverat")}
           tone="accent"
         />
         <Stat
           icon={ShoppingBag}
-          label="Sålda produkter"
-          value={shop.sales.reduce((s, p) => s + p.quantity, 0) + " st"}
-          detail={shop.sales.length + " registreringar"}
+          label={tr("Sålda produkter")}
+          value={shop.sales.reduce((s, p) => s + p.quantity, 0) + tr(" st")}
+          detail={shop.sales.length + tr(" registreringar")}
         />
         <Stat
           icon={CreditCard}
-          label="Betalsätt"
+          label={tr("Betalsätt")}
           value={shop.payments.length}
-          detail="Anpassas i inställningar"
+          detail={tr("Anpassas i inställningar")}
         />
       </div>
       <div className="sales-grid">
-        <Panel title="Ny försäljning" icon={ShoppingBag}>
+        <Panel title={tr("Ny försäljning")} icon={ShoppingBag}>
           <form
             className="stack"
             onSubmit={(e) =>
@@ -245,27 +265,31 @@ export default function Sales({ shop, mutate }) {
               }))
             }
           >
-            <Field label="Aktivt konvent">
-              <SelectOptions
-                options={shop.events}
-                blank="Inget aktivt konvent"
-                value={shop.activeEventId || ""}
-                disabled={!!shop.sales.length}
-                onChange={(e) =>
-                  mutate("/active-event", "PATCH", {
-                    eventId: e.target.value,
-                  }).catch(() => {})
-                }
-              />
-            </Field>
-            <Button
-              variant="secondary"
-              icon={Package}
-              className="full"
-              onClick={() => setPicker(true)}
-            >
-              Välj från Inventory
-            </Button>
+            {moduleEnabled(shop, "calendar") && (
+              <Field label={tr("Aktivt konvent")}>
+                <SelectOptions
+                  options={shop.events}
+                  blank={tr("Inget aktivt konvent")}
+                  value={shop.activeEventId || ""}
+                  disabled={!!shop.sales.length}
+                  onChange={(e) =>
+                    mutate("/active-event", "PATCH", {
+                      eventId: e.target.value,
+                    }).catch(() => {})
+                  }
+                />
+              </Field>
+            )}
+            {moduleEnabled(shop, "inventory") && (
+              <Button
+                variant="secondary"
+                icon={Package}
+                className="full"
+                onClick={() => setPicker(true)}
+              >
+                {tr("Välj från Inventory")}
+              </Button>
+            )}
             {selected && (
               <div className="selected-product">
                 <ProductImage
@@ -278,28 +302,31 @@ export default function Sales({ shop, mutate }) {
                     {selected.group ? selected.group + " · " : ""}
                     {selected.name}
                   </strong>
-                  <small>{selected.quantity} st kvar i lager</small>
+                  <small>
+                    {selected.quantity}
+                    {tr(" st kvar i lager")}
+                  </small>
                 </div>
                 <button
                   type="button"
                   className="text-link"
                   onClick={() => update("inventoryId", null)}
                 >
-                  Byt till fritext
+                  {tr("Byt till fritext")}
                 </button>
               </div>
             )}
-            <Field label="Produktnamn">
+            <Field label={tr("Produktnamn")}>
               <input
                 required
                 value={values.name}
                 readOnly={!!selected}
                 onChange={(e) => update("name", e.target.value)}
-                placeholder="Skriv produktnamn"
+                placeholder={tr("Skriv produktnamn")}
               />
             </Field>
             <div className="form-grid">
-              <Field label={"Pris (" + shop.currency + ")"}>
+              <Field label={tr("Pris (") + shop.currency + ")"}>
                 <input
                   required
                   inputMode="decimal"
@@ -307,7 +334,7 @@ export default function Sales({ shop, mutate }) {
                   onChange={(e) => update("price", e.target.value)}
                 />
               </Field>
-              <Field label="Antal">
+              <Field label={tr("Antal")}>
                 <input
                   required
                   type="number"
@@ -326,7 +353,7 @@ export default function Sales({ shop, mutate }) {
                 onChange={(e) => update("makerId", e.target.value)}
               />
             </Field>
-            <Field label="Betalsätt">
+            <Field label={tr("Betalsätt")}>
               <div className="options-row">
                 {shop.payments.map((p) => (
                   <button
@@ -344,17 +371,17 @@ export default function Sales({ shop, mutate }) {
             </Field>
             <ErrorText message={form.error} />
             <Button type="submit" disabled={form.busy} icon={Plus}>
-              Registrera försäljning
+              {tr("Registrera försäljning")}
             </Button>
           </form>
         </Panel>
         <div className="stack">
-          <Panel title="Sålda produkter" icon={ShoppingBag}>
+          <Panel title={tr("Sålda produkter")} icon={ShoppingBag}>
             <label className="search">
               <Search size={17} />
               <input
-                aria-label="Sök försäljning"
-                placeholder="Sök försäljning"
+                aria-label={tr("Sök försäljning")}
+                placeholder={tr("Sök försäljning")}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -370,7 +397,9 @@ export default function Sales({ shop, mutate }) {
                   onDelete={(s) => {
                     if (
                       window.confirm(
-                        "Ångra försäljningen och återställ eventuellt lagersaldo?",
+                        tr(
+                          "Ångra försäljningen och återställ eventuellt lagersaldo?",
+                        ),
                       )
                     )
                       mutate("/sales/" + s.id, "DELETE").catch(() => {});
@@ -382,7 +411,7 @@ export default function Sales({ shop, mutate }) {
                     disabled={current === 1}
                     onClick={() => setPage(current - 1)}
                   >
-                    Föregående
+                    {tr("Föregående")}
                   </Button>
                   <span>
                     {current} / {pages}
@@ -392,19 +421,19 @@ export default function Sales({ shop, mutate }) {
                     disabled={current === pages}
                     onClick={() => setPage(current + 1)}
                   >
-                    Nästa
+                    {tr("Nästa")}
                   </Button>
                 </div>
               </>
             ) : (
               <Empty
                 icon={ShoppingBag}
-                title="Inga försäljningar"
-                detail="Registrera en produkt från formuläret."
+                title={tr("Inga försäljningar")}
+                detail={tr("Registrera en produkt från formuläret.")}
               />
             )}
           </Panel>
-          <Panel title="Betalningsöversikt" icon={CreditCard}>
+          <Panel title={tr("Betalningsöversikt")} icon={CreditCard}>
             <div className="payment-list">
               {[
                 ...new Set([
@@ -418,6 +447,7 @@ export default function Sales({ shop, mutate }) {
                     {money(
                       salesValue(shop.sales.filter((s) => s.payment === name)),
                       shop.currency,
+                      locale,
                     )}
                   </strong>
                 </div>

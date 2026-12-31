@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n";
 import { useState } from "react";
 import {
   Archive,
@@ -11,6 +12,7 @@ import { Button, Panel, Empty, Stat } from "../components/UI";
 import { SalesTable } from "./Sales";
 import { dateText, money, salesValue } from "../utils";
 export default function History({ shop }) {
+  const { t: tr, locale } = useTranslation();
   const [selected, setSelected] = useState(null),
     [search, setSearch] = useState("");
   const archive = shop.archives.find((a) => a.id === selected),
@@ -25,42 +27,44 @@ export default function History({ shop }) {
           icon={ChevronLeft}
           onClick={() => setSelected(null)}
         >
-          Tillbaka till historik
+          {tr("Tillbaka till historik")}
         </Button>
         <div className="page-heading">
           <div>
             <h1>{archive.name}</h1>
-            <p>{dateText(archive.date)}</p>
+            <p>{dateText(archive.date, locale)}</p>
           </div>
         </div>
         <div className="stats-grid three">
           <Stat
             icon={Coins}
-            label="Försäljningsvärde"
-            value={money(salesValue(archive.sales), archive.currency)}
-            detail="Arkiverad försäljning"
+            label={tr("Försäljningsvärde")}
+            value={money(salesValue(archive.sales), archive.currency, locale)}
+            detail={tr("Arkiverad försäljning")}
             tone="accent"
           />
           <Stat
             icon={ShoppingBag}
-            label="Sålda produkter"
-            value={archive.sales.reduce((s, r) => s + r.quantity, 0) + " st"}
-            detail={archive.sales.length + " registreringar"}
+            label={tr("Sålda produkter")}
+            value={
+              archive.sales.reduce((s, r) => s + r.quantity, 0) + tr(" st")
+            }
+            detail={archive.sales.length + tr(" registreringar")}
           />
           <Stat
             icon={Archive}
             label="Makers"
             value={new Set(archive.sales.map((s) => s.maker)).size}
-            detail="Registrerade på försäljningarna"
+            detail={tr("Registrerade på försäljningarna")}
           />
         </div>
-        <Panel title="Försäljningsdetaljer" icon={Archive}>
+        <Panel title={tr("Försäljningsdetaljer")} icon={Archive}>
           <SalesTable rows={archive.sales} currency={archive.currency} />
         </Panel>
         <div className="dashboard-grid">
           {[
-            ["maker", "Fördelning per maker"],
-            ["payment", "Betalsätt"],
+            ["maker", tr("Fördelning per maker")],
+            ["payment", tr("Betalsätt")],
           ].map(([key, title]) => (
             <Panel key={key} title={title}>
               <div className="payment-list">
@@ -73,6 +77,7 @@ export default function History({ shop }) {
                           archive.sales.filter((s) => s[key] === name),
                         ),
                         archive.currency,
+                        locale,
                       )}
                     </strong>
                   </div>
@@ -87,15 +92,15 @@ export default function History({ shop }) {
     <>
       <div className="page-heading">
         <div>
-          <h1>Historik</h1>
-          <p>Se tillbaka på försäljningen från tidigare konvent.</p>
+          <h1>{tr("Historik")}</h1>
+          <p>{tr("Se tillbaka på försäljningen från tidigare konvent.")}</p>
         </div>
       </div>
       <label className="search">
         <Search size={18} />
         <input
-          aria-label="Sök konvent"
-          placeholder="Sök konvent"
+          aria-label={tr("Sök konvent")}
+          placeholder={tr("Sök konvent")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -112,13 +117,14 @@ export default function History({ shop }) {
             </span>
             <div>
               <h3>{a.name}</h3>
-              <small>{dateText(a.date)}</small>
+              <small>{dateText(a.date, locale)}</small>
             </div>
             <ArrowUpRight size={20} />
             <div className="history-total">
-              <strong>{money(salesValue(a.sales), a.currency)}</strong>
+              <strong>{money(salesValue(a.sales), a.currency, locale)}</strong>
               <span>
-                {a.sales.reduce((s, r) => s + r.quantity, 0)} sålda produkter
+                {a.sales.reduce((s, r) => s + r.quantity, 0)}
+                {tr(" sålda produkter")}
               </span>
             </div>
           </button>
@@ -127,8 +133,8 @@ export default function History({ shop }) {
       {!rows.length && (
         <Empty
           icon={Archive}
-          title="Inga konvent i historiken"
-          detail="Arkivera en försäljning för att se den här."
+          title={tr("Inga konvent i historiken")}
+          detail={tr("Arkivera en försäljning för att se den här.")}
         />
       )}
     </>
