@@ -115,3 +115,30 @@ test("Offlinekö överlever nya läsningar och är separat per konto och butik",
   assert.deepEqual(readPending(storage, "b", "shop"), [second]);
   assert.deepEqual(readPending(storage, "a", "other"), [second]);
 });
+
+import {
+  starterModules,
+  starterDashboard,
+  defaultModules,
+  templates,
+} from "../shared/workspace.js";
+
+test("Nya arbetsytor startar med färre funktioner utan att ändra äldre standardmallar", () => {
+  const modules = starterModules();
+  assert.equal(modules.sales, true);
+  assert.equal(modules.inventory, true);
+  assert.equal(modules.expenses, false);
+  assert.equal(modules.analytics, false);
+  assert.equal(modules.commissions, false);
+  assert.equal(defaultModules().expenses, true);
+  const dashboard = starterDashboard(modules);
+  assert.equal(dashboard.inventory, true);
+  assert.equal(dashboard.productionPlan, false);
+  assert.equal(dashboard.checklist, false);
+  assert.equal(dashboard.analytics, false);
+  const commissions = starterModules(
+    templates.find((t) => t.id === "commissions"),
+  );
+  assert.equal(commissions.commissions, true);
+  assert.equal(starterDashboard(commissions).commissions, true);
+});

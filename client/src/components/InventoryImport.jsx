@@ -5,6 +5,7 @@ import { useTranslation } from "../i18n";
 import {
   previewInventoryCsv,
   inventoryCsvHeaders,
+  inventoryCsvRows,
 } from "../../../shared/inventoryCsv.js";
 import { downloadCsv } from "../exportCsv";
 import { money, nameOf } from "../utils";
@@ -48,7 +49,7 @@ export default function InventoryImport({ shop, mutate, onClose }) {
   }
   return (
     <Modal
-      title={tr("Importera produkter")}
+      title={tr("CSV-verktyg")}
       subtitle={tr(
         "Lägg till produkter från en CSV-fil. Befintliga produkter skrivs aldrig över.",
       )}
@@ -57,6 +58,18 @@ export default function InventoryImport({ shop, mutate, onClose }) {
         if (!busy) onClose();
       }}
     >
+      <div className="csv-export-row">
+        <Button
+          icon={Download}
+          variant="secondary"
+          disabled={!shop.inventory.length || busy}
+          onClick={() =>
+            downloadCsv("inventory.csv", inventoryCsvRows(shop), language)
+          }
+        >
+          {tr("Exportera CSV")}
+        </Button>
+      </div>
       <form className="stack" onSubmit={submit}>
         <div className="import-intro">
           <p>

@@ -574,6 +574,7 @@ export const english = {
   "Redigera event": "Edit event",
 
   // Convention toolkit
+  "CSV-verktyg": "CSV tools",
   "Exportera kö": "Export queue",
   "Visa varukorg": "View cart",
   Snabbkassa: "Quick checkout",

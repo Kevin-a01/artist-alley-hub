@@ -84,6 +84,29 @@ export const defaultModules = (template = templates[0]) =>
 export const defaultDashboard = () =>
   Object.fromEntries(dashboardOptions.map(([key]) => [key, true]));
 
+// Nya arbetsytor rekommenderar kärnfunktionerna i stället för alla moduler.
+// Befintliga butiker och fullständiga demos behåller sina tidigare inställningar.
+export function starterModules(template = templates[0]) {
+  const modules = defaultModules(template);
+  if (["artist-alley", "handmade"].includes(template.id)) {
+    modules.expenses = false;
+    modules.analytics = false;
+    modules.commissions = false;
+  }
+  return modules;
+}
+
+// En första överblick med ett kort per aktiv funktion. Fler kort kan läggas
+// till direkt i Overview och när ägaren aktiverar ytterligare funktioner.
+export function starterDashboard(modules) {
+  return Object.fromEntries(
+    dashboardOptions.map(([id, , module]) => [
+      id,
+      !!modules[module] && !["checklist", "productionPlan"].includes(id),
+    ]),
+  );
+}
+
 // Tillverkningsmål är en del av inventory, inte en separat lagertabell.
 export function toggleModule(modules, key, enabled) {
   const next = { ...modules, [key]: enabled };

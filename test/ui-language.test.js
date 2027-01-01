@@ -101,9 +101,7 @@ test("Alla React-sidor kan renderas på engelska och svenska", async () => {
         salesPage.includes(language === "en" ? "Quick checkout" : "Snabbkassa"),
       );
       assert.ok(
-        inventoryPage.includes(
-          language === "en" ? "Import CSV" : "Importera CSV",
-        ),
+        inventoryPage.includes(language === "en" ? "CSV tools" : "CSV-verktyg"),
       );
       // Kontrollera att React använder sparad ordning, bredd och synlighet.
       const dashboardShop = {

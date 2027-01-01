@@ -3155,6 +3155,12 @@ td strong {
   overflow-wrap: anywhere;
   font-size: 13px;
 }
+.csv-export-row {
+  display: flex;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
 .import-intro {
   display: flex;
   align-items: center;
