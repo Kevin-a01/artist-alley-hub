@@ -2719,6 +2719,12 @@ td strong {
 .widget-tile[data-size="large"] {
   grid-column: span 12;
 }
+.widget-surface {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
 .widget-content {
   min-width: 0;
   flex: 1;
@@ -2802,10 +2808,15 @@ td strong {
   font-size: 12px;
 }
 .widget-board.editing .widget-tile {
+  border-radius: 17px;
+}
+.widget-board.editing .widget-surface {
+  background: var(--accent-light);
+  padding: 6px;
   border: 1px dashed var(--accent);
   border-radius: 17px;
-  padding: 6px;
-  background: var(--accent-light);
+  cursor: grab;
+  user-select: none;
 }
 .widget-controls {
   display: grid;
@@ -2813,6 +2824,8 @@ td strong {
   padding: 4px 5px 8px;
 }
 .widget-controls-title {
+  cursor: grab;
+  touch-action: none;
   display: flex;
   gap: 5px;
   align-items: center;
@@ -2862,13 +2875,46 @@ td strong {
   border-radius: 7px;
   width: 100%;
 }
+/* Det verkliga kortet följer pekaren. Dess tomma plats gör att rutnätet inte hoppar. */
 .widget-board.editing .widget-tile.widget-dragged {
-  opacity: 0.6;
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+  background: var(--accent-soft);
+}
+.widget-board.editing .widget-dragged > .widget-surface {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  pointer-events: none;
+  border-style: solid;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 22%);
+  opacity: 0.95;
+  overflow: hidden;
+}
+.widget-board.editing.dragging,
+.widget-board.editing.dragging .widget-surface {
+  cursor: grabbing;
 }
 .widget-board.editing .widget-tile.widget-drop-target {
   outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.widget-board.editing .widget-tile.widget-drop-target > .widget-surface {
   border-style: solid;
-  outline-offset: 2px;
+  background: var(--accent-soft);
+}
+.widget-board.editing .widget-content {
+  cursor: grab;
+}
+@media (pointer: coarse) {
+  .widget-board.editing .widget-surface,
+  .widget-board.editing .widget-content {
+    cursor: auto;
+  }
+  .widget-controls-title {
+    min-height: 36px;
+  }
 }
 .dashboard-layout-status {
   display: flex;

@@ -576,8 +576,8 @@ export const english = {
   // Editable Overview
   "Redigera widgets": "Edit widgets",
   "Anpassa din överblick": "Customise your overview",
-  "Dra korten i önskad ordning eller använd pilarna. Ändra bredd eller dölj kort du inte behöver.":
-    "Drag widgets into your preferred order or use the arrows. Change their width or hide widgets you do not need.",
+  "Dra ett kort dit du vill ha det och släpp. På mobil drar du i rubriken. Du kan också använda pilarna.":
+    "Drag a widget where you want it and drop it. On mobile, drag from the heading. You can also use the arrows.",
   "Återställ standard": "Reset defaults",
   "Spara layout": "Save layout",
   "Widgetlayouten har sparats.": "Widget layout saved.",

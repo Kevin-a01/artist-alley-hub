@@ -77,15 +77,15 @@ Två nya valbara moduler under Inställningar: **Finance / Ekonomi** och **Analy
 - `shared/finance.js` samlar beräkningar och kategorier. `server/store.js` validerar utgifter och låser valuta vid befintliga ekonomiska poster. `server/app.js` hanterar `/expenses`, `/budgets/:eventId` och konventkopplade arkiv.
 - `client/src/pages/Finance.jsx`, `Analytics.jsx` och `components/FinanceUI.jsx` innehåller vyerna. Båda språk stöds. Alla belopp lagras i minsta valutaenhet och data är separerad per butik i dummy-servern.
 
-## Redigerbar Overview (0.3.1)
+## Redigerbar Overview (0.3.2)
 
 Butiksägaren kan välja **Edit widgets / Redigera widgets** direkt på Overview:
-- Flytta kort med dra-och-släpp eller pilknappar (även på mobil).
+- Dra själva kortet med musen eller dra i rubriken på mobilen. Kortet följer pekaren, släppmålet markeras och sidan scrollar nära kanterna. Escape eller släpp utanför rutnätet avbryter. Pilknappar fungerar fortfarande.
 - Välja bredd (små statistikkort har även kompakt storlek), dölja/lägga tillbaka kort individuellt och återställa standard.
 - Se en förhandsvisning under redigering. Spara layout eller avbryt utan att ändra butikens sparade layout.
 - Tillverkningsmål och tillverkningsplan är separata widgets. Avstängda moduler döljer ändå sina kort; den tidigare ordningen och storleken finns kvar.
 
-Layouten tillhör butiken, inte användarens enhet. `shared/dashboard.js` innehåller standardlayout, validering och ren logik för ordning/storlek. `client/src/components/DashboardLayout.jsx` innehåller redigeraren; `Dashboard.jsx` renderar innehållet i korten. `PATCH /api/shops/:shopId/dashboard` validerar ägarbehörighet, synlighet och komplett widgetlayout. `dashboard` sparar synlighet och `dashboardLayout` sparar ordning/bredd. Alla inställningar ligger ännu i dummy-serverns arbetsminne.
+Layouten tillhör butiken, inte användarens enhet. `shared/dashboard.js` innehåller standardlayout, validering och ren logik för ordning/storlek. `client/src/components/DashboardLayout.jsx` innehåller redigeraren; `Dashboard.jsx` renderar innehållet i korten. `client/src/hooks/useWidgetDrag.js` hanterar pekarhändelser, förhandsvisning, släppmål och scroll utan extra beroenden. `PATCH /api/shops/:shopId/dashboard` validerar ägarbehörighet, synlighet och komplett widgetlayout. `dashboard` sparar synlighet och `dashboardLayout` sparar ordning/bredd. Alla inställningar ligger ännu i dummy-serverns arbetsminne.
 
 ## Funktioner i första versionen
 
