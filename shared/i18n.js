@@ -573,6 +573,85 @@ export const english = {
   Styckepris: "Unit price",
   "Redigera event": "Edit event",
 
+  // Convention toolkit
+  "CSV-verktyg": "CSV tools",
+  "Exportera kö": "Export queue",
+  "Visa varukorg": "View cart",
+  Snabbkassa: "Quick checkout",
+  "Vanlig försäljning": "Standard sales",
+  "Väntande synkning": "Pending sync",
+  "Offline – snabbkassan fungerar lokalt":
+    "Offline – quick checkout saves locally",
+  "Köp i kön finns på den här enheten tills servern har bekräftat dem. Arkivera först när kön är tom.":
+    "Queued purchases stay on this device until the server confirms them. Archive only when the queue is empty.",
+  "Synkar…": "Syncing…",
+  "Synka köp": "Sync purchases",
+  "Ta bort från kön": "Remove from queue",
+  "Ta bort köposten lokalt? Kontrollera först om köpet redan finns på servern. Detta ångrar inte en sparad försäljning.":
+    "Remove the local queue entry? First check whether the purchase is already on the server. This does not undo a saved sale.",
+  "Välj produkter": "Choose products",
+  Varukorg: "Cart",
+  "Varukorgen är tom": "Your cart is empty",
+  "Tryck på en produkt för att lägga till den.": "Tap a product to add it.",
+  Totalt: "Total",
+  "Köpet sparas på enheten och synkas när nätet är tillbaka.":
+    "The purchase is saved on this device and will sync when the connection returns.",
+  "Köpet registrerades i snabbkassan.": "Purchase recorded in quick checkout.",
+  "Bekräfta köp": "Confirm purchase",
+  "Registrerar försäljningen – tar inte emot eller verifierar betalning.":
+    "Records the sale – does not process or verify payment.",
+  "Kontrollera pris, maker och tillgängligt lagersaldo.":
+    "Check the price, maker and available stock.",
+  "Kön kunde inte läsas.": "The queue could not be read.",
+  "Kön kunde inte läsas. Kontrollera webbläsarens lagring.":
+    "The queue could not be read. Check your browser storage.",
+  "Synkningen misslyckades. Köpen finns kvar på den här enheten.":
+    "Sync failed. Purchases remain on this device.",
+  "Synka väntande köp innan du registrerar fler.":
+    "Sync pending purchases before recording more.",
+  "Köpet kunde inte sparas lokalt. Varukorgen behålls.":
+    "The purchase could not be stored locally. Your cart has been kept.",
+  "Ogiltig varukorg.": "Invalid cart.",
+  "Försäljnings-ID har redan använts.": "The sale ID has already been used.",
+  "Konventet eller valutan har ändrats. Kontrollera den väntande försäljningen.":
+    "The convention or currency has changed. Check the pending purchase.",
+  "Ogiltig försäljningstid.": "Invalid sale time.",
+  "Välj en lagerprodukt.": "Choose an inventory product.",
+  "Importera CSV": "Import CSV",
+  "Importera produkter": "Import products",
+  "Lägg till produkter från en CSV-fil. Befintliga produkter skrivs aldrig över.":
+    "Add products from a CSV file. Existing products are never overwritten.",
+  "Spara ditt kalkylblad från Excel eller Google Sheets som CSV (UTF-8). Ange namn, pris och antal. Grupp, kategori, maker och tillverkningsmål är valfria.":
+    "Save your Excel or Google Sheets spreadsheet as CSV (UTF-8). Enter name, price and quantity. Group, category, maker and production goal are optional.",
+  "Ladda ned CSV-mall": "Download CSV template",
+  "Välj CSV-fil": "Choose CSV file",
+  "Max 500 produkter och 500 KB. Priser anges i butikens valuta:":
+    "Up to 500 products and 500 KB. Prices use the shop currency:",
+  Förhandsgranskning: "Preview",
+  "Rätta felen i filen och ladda upp den igen.":
+    "Fix the errors in the file and upload it again.",
+  Rad: "Row",
+  "Visar de första 20 felen.": "Showing the first 20 errors.",
+  "Förhandsgranskningen visar de första 30 produkterna. Alla giltiga rader importeras.":
+    "The preview shows the first 30 products. All valid rows will be imported.",
+  "CSV-filen får vara högst 500 KB.": "The CSV file must be at most 500 KB.",
+  "CSV-filen kunde inte läsas.": "The CSV file could not be read.",
+  "Importera högst 500 produkter åt gången.":
+    "Import at most 500 products at a time.",
+  "CSV-formatet är ogiltigt.": "Invalid CSV format.",
+  "CSV-filen behöver rubrikerna produktnamn, pris och antal samt minst en produkt.":
+    "The CSV file needs product name, price and quantity headers and at least one product.",
+  "Raden har fel antal kolumner.": "The row has the wrong number of columns.",
+  "Produktnamn eller grupp är ogiltig.": "Invalid product name or group.",
+  "Kategorin finns inte. Skapa den i inställningar först.":
+    "The category does not exist. Create it in settings first.",
+  "Makern finns inte. Skapa den i inställningar först.":
+    "The maker does not exist. Create it in settings first.",
+  "Produkten finns redan i butiken eller i filen.":
+    "The product already exists in the shop or the file.",
+  "CSV-filen innehåller fel. Kontrollera förhandsgranskningen.":
+    "The CSV file contains errors. Check the preview.",
+
   // Editable Overview
   "Redigera widgets": "Edit widgets",
   "Anpassa din överblick": "Customise your overview",

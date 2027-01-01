@@ -1,6 +1,7 @@
 import { useTranslation } from "../i18n";
 import { moduleEnabled } from "../../../shared/workspace.js";
 import { useState } from "react";
+import InventoryImport from "../components/InventoryImport";
 import {
   Package,
   Plus,
@@ -10,6 +11,7 @@ import {
   Minus,
   Pencil,
   Trash2,
+  FileSpreadsheet,
 } from "lucide-react";
 import {
   Button,
@@ -203,6 +205,7 @@ function ProductForm({ shop, item, onClose, mutate }) {
   );
 }
 export default function Inventory({ shop, mutate }) {
+  const [importing, setImporting] = useState(false);
   const { t: tr, locale } = useTranslation();
   const production = moduleEnabled(shop, "production");
   const [search, setSearch] = useState(""),
@@ -241,9 +244,18 @@ export default function Inventory({ shop, mutate }) {
               : tr("Produkter, varianter och lagersaldo.")}
           </p>
         </div>
-        <Button icon={Plus} onClick={() => setEditing({})}>
-          {tr("Ny produkt")}
-        </Button>
+        <div className="dashboard-heading-actions">
+          <Button
+            icon={FileSpreadsheet}
+            variant="secondary"
+            onClick={() => setImporting(true)}
+          >
+            {tr("CSV-verktyg")}
+          </Button>
+          <Button icon={Plus} onClick={() => setEditing({})}>
+            {tr("Ny produkt")}
+          </Button>
+        </div>
       </div>
       <div className="stats-grid workspace-stats">
         <Stat
@@ -384,6 +396,13 @@ export default function Inventory({ shop, mutate }) {
               {tr("Ny produkt")}
             </Button>
           }
+        />
+      )}
+      {importing && (
+        <InventoryImport
+          shop={shop}
+          mutate={mutate}
+          onClose={() => setImporting(false)}
         />
       )}
       {editing && (

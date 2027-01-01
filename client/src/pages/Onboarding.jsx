@@ -10,8 +10,8 @@ import {
 import {
   templates,
   moduleOptions,
-  defaultModules,
-  defaultDashboard,
+  starterModules,
+  starterDashboard,
 } from "../../../shared/workspace.js";
 import { currencies, themeOptions } from "../utils";
 
@@ -26,8 +26,7 @@ export default function Onboarding({ create, onClose, logout }) {
     name: "",
     currency: "SEK",
     template: "artist-alley",
-    modules: defaultModules(),
-    dashboard: defaultDashboard(),
+    modules: starterModules(),
     theme: "sage",
   });
   const [busy, setBusy] = useState(false);
@@ -50,7 +49,7 @@ export default function Onboarding({ create, onClose, logout }) {
     setBusy(true);
     setError("");
     try {
-      await create(values);
+      await create({ ...values, dashboard: starterDashboard(values.modules) });
       onClose?.();
     } catch (err) {
       setError(err.message);
@@ -110,7 +109,7 @@ export default function Onboarding({ create, onClose, logout }) {
                   setValues((prev) => ({
                     ...prev,
                     template: next.id,
-                    modules: defaultModules(next),
+                    modules: starterModules(next),
                   }));
               }}
             />

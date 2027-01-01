@@ -1,4 +1,6 @@
 import express from "express";
+import { checkout } from "./checkout.js";
+import { previewInventoryCsv } from "../shared/inventoryCsv.js";
 import { moduleEnabled } from "../shared/workspace.js";
 import {
   createStore,
@@ -125,6 +127,17 @@ export function createApp(store = createStore()) {
     });
     data(req, res);
   });
+  shop.post("/inventory/import", (req, res) => {
+    const preview = previewInventoryCsv(body(req).csv, req.shop);
+    if (preview.errors.length || !preview.rows.length)
+      fail("CSV-filen innehåller fel. Kontrollera förhandsgranskningen.");
+    const products = preview.rows.map((row) => ({
+      id: id(),
+      ...inventoryInput(req.shop, row),
+    }));
+    req.shop.inventory.push(...products);
+    data(req, res);
+  });
   shop.patch("/inventory/:id", (req, res) => {
     const product = getItem(req.shop.inventory, req.params.id);
     const values = inventoryInput(req.shop, body(req), product);
@@ -159,6 +172,14 @@ export function createApp(store = createStore()) {
     req.shop.sales.unshift(sale);
     data(req, res);
   });
+  shop.post("/sales/checkout", (req, res) => {
+    checkout(req.shop, req.user.id, body(req));
+    // Klienten får ett uttryckligt kvitto och raderar först då sin lokala köpost.
+    res.json({
+      ...store.view(req.shop, req.role),
+      checkoutConfirmedId: body(req).clientId,
+    });
+  });
   shop.delete("/sales/:id", (req, res) => {
     const sale = getItem(req.shop.sales, req.params.id);
     if (sale.inventoryId) {
@@ -176,6 +197,7 @@ export function createApp(store = createStore()) {
     if (eventId) getItem(req.shop.events, eventId);
     if (req.shop.sales.length && eventId !== req.shop.activeEventId)
       fail("Arkivera den aktiva försäljningen innan du byter konvent.", 409);
+    if (req.shop.activeEventId !== eventId) req.shop.salesRoundId = id();
     req.shop.activeEventId = eventId;
     data(req, res);
   });
@@ -203,6 +225,7 @@ export function createApp(store = createStore()) {
     req.shop.archives.unshift(archive);
     req.shop.sales = [];
     req.shop.activeEventId = null;
+    req.shop.salesRoundId = id();
     data(req, res);
   });
 

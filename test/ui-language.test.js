@@ -91,6 +91,18 @@ test("Alla React-sidor kan renderas på engelska och svenska", async () => {
           pages[i] + " missing " + expected[language][i],
         );
       }
+      const salesPage = renderToStaticMarkup(
+        h(LanguageProvider, null, h(modules[4].default, props)),
+      );
+      const inventoryPage = renderToStaticMarkup(
+        h(LanguageProvider, null, h(modules[3].default, props)),
+      );
+      assert.ok(
+        salesPage.includes(language === "en" ? "Quick checkout" : "Snabbkassa"),
+      );
+      assert.ok(
+        inventoryPage.includes(language === "en" ? "CSV tools" : "CSV-verktyg"),
+      );
       // Kontrollera att React använder sparad ordning, bredd och synlighet.
       const dashboardShop = {
         ...props.shop,

@@ -132,7 +132,7 @@ export default function App() {
     setError("");
     window.scrollTo(0, 0);
   }
-  async function mutate(path, method, body) {
+  async function mutate(path, method, body, { quiet = false, signal } = {}) {
     if (locked.current) throw new Error("Vänta tills ändringen har sparats.");
     const id = shopId,
       currentToken = token;
@@ -144,6 +144,7 @@ export default function App() {
         token: currentToken,
         method,
         body,
+        signal,
       });
       if (activeToken.current === currentToken && activeId.current === id) {
         setShop(result);
@@ -155,7 +156,7 @@ export default function App() {
     } catch (err) {
       if (activeToken.current === currentToken) {
         if (err.status === 401) logoutLocal();
-        else setError(err.message);
+        else if (!quiet) setError(err.message);
       }
       throw err;
     } finally {

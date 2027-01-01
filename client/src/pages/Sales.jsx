@@ -1,6 +1,8 @@
 import { useTranslation } from "../i18n";
 import { moduleEnabled } from "../../../shared/workspace.js";
 import { useState } from "react";
+import QuickCheckout, { PendingCheckout } from "../components/QuickCheckout";
+import useCheckoutQueue from "../hooks/useCheckoutQueue";
 import {
   ShoppingBag,
   Package,
@@ -10,6 +12,7 @@ import {
   Trash2,
   CreditCard,
   Coins,
+  Zap,
 } from "lucide-react";
 import {
   Button,
@@ -213,8 +216,12 @@ function ArchiveForm({ shop, mutate, onClose }) {
     </Modal>
   );
 }
-export default function Sales({ shop, mutate }) {
+export default function Sales({ shop, mutate, user }) {
   const { t: tr, locale } = useTranslation();
+  const queue = useCheckoutQueue(shop, user, mutate);
+  const [quick, setQuick] = useState(false);
+  const pending = queue.records.length > 0;
+  const quickEnabled = quick && moduleEnabled(shop, "inventory");
   const initial = () => ({
     name: "",
     price: "",
@@ -257,239 +264,308 @@ export default function Sales({ shop, mutate }) {
               tr(" Aktivera Historik för att visa arkiverade köp.")}
           </p>
         </div>
-        <Button
-          variant="secondary"
-          icon={Archive}
-          disabled={!shop.sales.length}
-          onClick={() => setArchive(true)}
-        >
-          {tr("Arkivera försäljning")}
-        </Button>
-      </div>
-      <div className="stats-grid three">
-        <Stat
-          icon={Coins}
-          label={tr("Aktiv försäljning")}
-          value={money(salesValue(shop.sales), shop.currency, locale)}
-          detail={tr("Ej arkiverat")}
-          tone="accent"
-        />
-        <Stat
-          icon={ShoppingBag}
-          label={tr("Sålda produkter")}
-          value={shop.sales.reduce((s, p) => s + p.quantity, 0) + tr(" st")}
-          detail={shop.sales.length + tr(" registreringar")}
-        />
-        <Stat
-          icon={CreditCard}
-          label={tr("Betalsätt")}
-          value={shop.payments.length}
-          detail={tr("Anpassas i inställningar")}
-        />
-      </div>
-      <div className="sales-grid">
-        <Panel title={tr("Ny försäljning")} icon={ShoppingBag}>
-          <form
-            className="stack"
-            onSubmit={(e) =>
-              form.submit(e, () => ({
-                ...values,
-                priceCents: parsePrice(values.price),
-                quantity: parseCount(values.quantity, 1),
-              }))
-            }
-          >
-            {moduleEnabled(shop, "calendar") && (
-              <Field label={tr("Aktivt konvent")}>
-                <SelectOptions
-                  options={shop.events}
-                  blank={tr("Inget aktivt konvent")}
-                  value={shop.activeEventId || ""}
-                  disabled={!!shop.sales.length}
-                  onChange={(e) =>
-                    mutate("/active-event", "PATCH", {
-                      eventId: e.target.value,
-                    }).catch(() => {})
-                  }
-                />
-              </Field>
-            )}
-            {moduleEnabled(shop, "inventory") && (
-              <Button
-                variant="secondary"
-                icon={Package}
-                className="full"
-                onClick={() => setPicker(true)}
-              >
-                {tr("Välj från Inventory")}
-              </Button>
-            )}
-            {selected && (
-              <div className="selected-product">
-                <ProductImage
-                  small
-                  product={selected}
-                  category={nameOf(shop.categories, selected.categoryId)}
-                />
-                <div>
-                  <strong>
-                    {selected.group ? selected.group + " · " : ""}
-                    {selected.name}
-                  </strong>
-                  <small>
-                    {selected.quantity}
-                    {tr(" st kvar i lager")}
-                  </small>
-                </div>
-                <button
-                  type="button"
-                  className="text-link"
-                  onClick={() => update("inventoryId", null)}
-                >
-                  {tr("Byt till fritext")}
-                </button>
-              </div>
-            )}
-            <Field label={tr("Produktnamn")}>
-              <input
-                required
-                value={values.name}
-                readOnly={!!selected}
-                onChange={(e) => update("name", e.target.value)}
-                placeholder={tr("Skriv produktnamn")}
-              />
-            </Field>
-            <div className="form-grid">
-              <Field label={tr("Pris (") + shop.currency + ")"}>
-                <input
-                  required
-                  inputMode="decimal"
-                  value={values.price}
-                  onChange={(e) => update("price", e.target.value)}
-                />
-              </Field>
-              <Field label={tr("Antal")}>
-                <input
-                  required
-                  type="number"
-                  min={1}
-                  max={selected?.quantity}
-                  value={values.quantity}
-                  onChange={(e) => update("quantity", e.target.value)}
-                />
-              </Field>
-            </div>
-            <Field label="Maker">
-              <SelectOptions
-                options={shop.makers}
-                required
-                value={values.makerId}
-                onChange={(e) => update("makerId", e.target.value)}
-              />
-            </Field>
-            <Field label={tr("Betalsätt")}>
-              <div className="options-row">
-                {shop.payments.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={
-                      "option " + (values.paymentId === p.id ? "chosen" : "")
-                    }
-                    onClick={() => update("paymentId", p.id)}
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-            </Field>
-            <ErrorText message={form.error} />
-            <Button type="submit" disabled={form.busy} icon={Plus}>
-              {tr("Registrera försäljning")}
+        <div className="dashboard-heading-actions">
+          {moduleEnabled(shop, "inventory") && (
+            <Button
+              icon={Zap}
+              variant={quick ? "secondary" : "primary"}
+              onClick={() => setQuick((value) => !value)}
+            >
+              {tr(quick ? "Vanlig försäljning" : "Snabbkassa")}
             </Button>
-          </form>
-        </Panel>
-        <div className="stack">
-          <Panel title={tr("Sålda produkter")} icon={ShoppingBag}>
-            <label className="search">
-              <Search size={17} />
-              <input
-                aria-label={tr("Sök försäljning")}
-                placeholder={tr("Sök försäljning")}
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            {rows.length ? (
-              <>
-                <SalesTable
-                  rows={rows.slice((current - 1) * 12, current * 12)}
-                  currency={shop.currency}
-                  onDelete={(s) => {
-                    if (
-                      window.confirm(
-                        tr(
-                          "Ångra försäljningen och återställ eventuellt lagersaldo?",
-                        ),
-                      )
-                    )
-                      mutate("/sales/" + s.id, "DELETE").catch(() => {});
-                  }}
-                />
-                <div className="pagination">
-                  <Button
-                    variant="secondary"
-                    disabled={current === 1}
-                    onClick={() => setPage(current - 1)}
-                  >
-                    {tr("Föregående")}
-                  </Button>
-                  <span>
-                    {current} / {pages}
-                  </span>
-                  <Button
-                    variant="secondary"
-                    disabled={current === pages}
-                    onClick={() => setPage(current + 1)}
-                  >
-                    {tr("Nästa")}
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <Empty
-                icon={ShoppingBag}
-                title={tr("Inga försäljningar")}
-                detail={tr("Registrera en produkt från formuläret.")}
-              />
-            )}
-          </Panel>
-          <Panel title={tr("Betalningsöversikt")} icon={CreditCard}>
-            <div className="payment-list">
-              {[
-                ...new Set([
-                  ...shop.payments.map((p) => p.name),
-                  ...shop.sales.map((s) => s.payment),
-                ]),
-              ].map((name) => (
-                <div key={name}>
-                  <span>{name}</span>
-                  <strong>
-                    {money(
-                      salesValue(shop.sales.filter((s) => s.payment === name)),
-                      shop.currency,
-                      locale,
-                    )}
-                  </strong>
-                </div>
-              ))}
-            </div>
-          </Panel>
+          )}
+          <Button
+            variant="secondary"
+            icon={Archive}
+            disabled={
+              !shop.sales.length || pending || queue.syncing || !queue.online
+            }
+            onClick={() => setArchive(true)}
+          >
+            {tr("Arkivera försäljning")}
+          </Button>
         </div>
       </div>
+      <PendingCheckout queue={queue} currency={shop.currency} />
+      {quickEnabled ? (
+        <div className="quick-summary">
+          {moduleEnabled(shop, "calendar") && (
+            <Field label={tr("Aktivt konvent")}>
+              <SelectOptions
+                options={shop.events}
+                blank={tr("Inget aktivt konvent")}
+                value={shop.activeEventId || ""}
+                disabled={
+                  !!shop.sales.length ||
+                  pending ||
+                  queue.syncing ||
+                  !queue.online
+                }
+                onChange={(e) =>
+                  mutate("/active-event", "PATCH", {
+                    eventId: e.target.value,
+                  }).catch(() => {})
+                }
+              />
+            </Field>
+          )}
+          <div>
+            <small>{tr("Aktiv försäljning")}</small>
+            <strong>
+              {money(salesValue(shop.sales), shop.currency, locale)}
+            </strong>
+          </div>
+          <div>
+            <small>{tr("Sålda produkter")}</small>
+            <strong>
+              {shop.sales.reduce((sum, row) => sum + row.quantity, 0)}{" "}
+              {tr("st")}
+            </strong>
+          </div>
+        </div>
+      ) : (
+        <div className="stats-grid three">
+          <Stat
+            icon={Coins}
+            label={tr("Aktiv försäljning")}
+            value={money(salesValue(shop.sales), shop.currency, locale)}
+            detail={tr("Ej arkiverat")}
+            tone="accent"
+          />
+          <Stat
+            icon={ShoppingBag}
+            label={tr("Sålda produkter")}
+            value={shop.sales.reduce((s, p) => s + p.quantity, 0) + tr(" st")}
+            detail={shop.sales.length + tr(" registreringar")}
+          />
+          <Stat
+            icon={CreditCard}
+            label={tr("Betalsätt")}
+            value={shop.payments.length}
+            detail={tr("Anpassas i inställningar")}
+          />
+        </div>
+      )}
+      {quickEnabled ? (
+        <QuickCheckout shop={shop} queue={queue} />
+      ) : (
+        <div className="sales-grid">
+          <Panel title={tr("Ny försäljning")} icon={ShoppingBag}>
+            <form
+              className="stack"
+              onSubmit={(e) =>
+                form.submit(e, () => ({
+                  ...values,
+                  priceCents: parsePrice(values.price),
+                  quantity: parseCount(values.quantity, 1),
+                }))
+              }
+            >
+              {moduleEnabled(shop, "calendar") && (
+                <Field label={tr("Aktivt konvent")}>
+                  <SelectOptions
+                    options={shop.events}
+                    blank={tr("Inget aktivt konvent")}
+                    value={shop.activeEventId || ""}
+                    disabled={
+                      !!shop.sales.length ||
+                      pending ||
+                      queue.syncing ||
+                      !queue.online
+                    }
+                    onChange={(e) =>
+                      mutate("/active-event", "PATCH", {
+                        eventId: e.target.value,
+                      }).catch(() => {})
+                    }
+                  />
+                </Field>
+              )}
+              {moduleEnabled(shop, "inventory") && (
+                <Button
+                  variant="secondary"
+                  icon={Package}
+                  className="full"
+                  onClick={() => setPicker(true)}
+                >
+                  {tr("Välj från Inventory")}
+                </Button>
+              )}
+              {selected && (
+                <div className="selected-product">
+                  <ProductImage
+                    small
+                    product={selected}
+                    category={nameOf(shop.categories, selected.categoryId)}
+                  />
+                  <div>
+                    <strong>
+                      {selected.group ? selected.group + " · " : ""}
+                      {selected.name}
+                    </strong>
+                    <small>
+                      {selected.quantity}
+                      {tr(" st kvar i lager")}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => update("inventoryId", null)}
+                  >
+                    {tr("Byt till fritext")}
+                  </button>
+                </div>
+              )}
+              <Field label={tr("Produktnamn")}>
+                <input
+                  required
+                  value={values.name}
+                  readOnly={!!selected}
+                  onChange={(e) => update("name", e.target.value)}
+                  placeholder={tr("Skriv produktnamn")}
+                />
+              </Field>
+              <div className="form-grid">
+                <Field label={tr("Pris (") + shop.currency + ")"}>
+                  <input
+                    required
+                    inputMode="decimal"
+                    value={values.price}
+                    onChange={(e) => update("price", e.target.value)}
+                  />
+                </Field>
+                <Field label={tr("Antal")}>
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    max={selected?.quantity}
+                    value={values.quantity}
+                    onChange={(e) => update("quantity", e.target.value)}
+                  />
+                </Field>
+              </div>
+              <Field label="Maker">
+                <SelectOptions
+                  options={shop.makers}
+                  required
+                  value={values.makerId}
+                  onChange={(e) => update("makerId", e.target.value)}
+                />
+              </Field>
+              <Field label={tr("Betalsätt")}>
+                <div className="options-row">
+                  {shop.payments.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={
+                        "option " + (values.paymentId === p.id ? "chosen" : "")
+                      }
+                      onClick={() => update("paymentId", p.id)}
+                    >
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+              <ErrorText message={form.error} />
+              <Button
+                type="submit"
+                disabled={
+                  form.busy || pending || queue.syncing || !queue.online
+                }
+                icon={Plus}
+              >
+                {tr("Registrera försäljning")}
+              </Button>
+            </form>
+          </Panel>
+          <div className="stack">
+            <Panel title={tr("Sålda produkter")} icon={ShoppingBag}>
+              <label className="search">
+                <Search size={17} />
+                <input
+                  aria-label={tr("Sök försäljning")}
+                  placeholder={tr("Sök försäljning")}
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+              {rows.length ? (
+                <>
+                  <SalesTable
+                    rows={rows.slice((current - 1) * 12, current * 12)}
+                    currency={shop.currency}
+                    onDelete={(s) => {
+                      if (
+                        window.confirm(
+                          tr(
+                            "Ångra försäljningen och återställ eventuellt lagersaldo?",
+                          ),
+                        )
+                      )
+                        mutate("/sales/" + s.id, "DELETE").catch(() => {});
+                    }}
+                  />
+                  <div className="pagination">
+                    <Button
+                      variant="secondary"
+                      disabled={current === 1}
+                      onClick={() => setPage(current - 1)}
+                    >
+                      {tr("Föregående")}
+                    </Button>
+                    <span>
+                      {current} / {pages}
+                    </span>
+                    <Button
+                      variant="secondary"
+                      disabled={current === pages}
+                      onClick={() => setPage(current + 1)}
+                    >
+                      {tr("Nästa")}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <Empty
+                  icon={ShoppingBag}
+                  title={tr("Inga försäljningar")}
+                  detail={tr("Registrera en produkt från formuläret.")}
+                />
+              )}
+            </Panel>
+            <Panel title={tr("Betalningsöversikt")} icon={CreditCard}>
+              <div className="payment-list">
+                {[
+                  ...new Set([
+                    ...shop.payments.map((p) => p.name),
+                    ...shop.sales.map((s) => s.payment),
+                  ]),
+                ].map((name) => (
+                  <div key={name}>
+                    <span>{name}</span>
+                    <strong>
+                      {money(
+                        salesValue(
+                          shop.sales.filter((s) => s.payment === name),
+                        ),
+                        shop.currency,
+                        locale,
+                      )}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          </div>
+        </div>
+      )}
       {picker && (
         <Picker
           shop={shop}
