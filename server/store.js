@@ -1,3 +1,5 @@
+import { billingSnapshot } from "../shared/billing.js";
+import { newBilling, changeDemoBilling } from "./billing.js";
 import {
   defaultDashboardLayout,
   isValidDashboardLayout,
@@ -353,7 +355,7 @@ function seedShop(owner, alternate = false) {
   return shop;
 }
 
-export function createStore() {
+export function createStore({ clock = Date.now } = {}) {
   const users = new Map(),
     shops = new Map(),
     sessions = new Map();
@@ -382,6 +384,7 @@ export function createStore() {
       language,
       ...passwordHash(password),
       demo: false,
+      billing: newBilling(clock()),
     };
     return user;
   }
@@ -411,7 +414,14 @@ export function createStore() {
   function demo(body = {}) {
     const language = validateLanguage(body.language);
     // Varje demoinloggning får egna kopior. Andra användare kan inte läsa eller ändra dem.
-    const user = { id: id(), name: "Alex", email: "", demo: true, language };
+    const user = {
+      id: id(),
+      name: "Alex",
+      email: "",
+      demo: true,
+      language,
+      billing: newBilling(clock()),
+    };
     users.set(user.id, user);
     for (const alternate of [false, true]) {
       const shop = seedShop(user, alternate);
@@ -445,7 +455,30 @@ export function createStore() {
       email: user.email,
       demo: user.demo,
       language: user.language ?? defaultLanguage,
+      billing: billingFor(user),
     };
+  }
+  function billingFor(user) {
+    return billingSnapshot(user.billing, clock());
+  }
+  function shopBilling(shop) {
+    const owner = users.get(
+      shop.members.find((member) => member.role === "owner")?.userId,
+    );
+    if (!owner) fail("Butikens ägare finns inte.", 404);
+    return billingFor(owner);
+  }
+  function demoBilling(user, body) {
+    if (!changeDemoBilling(user, body.action, clock()))
+      fail("Ogiltig abonnemangsåtgärd.", 400);
+    return safeUser(user);
+  }
+  function requireWrite(billing) {
+    if (!billing.canWrite)
+      fail(
+        "Provperioden eller abonnemanget har gått ut. Arbetsytan är skrivskyddad.",
+        402,
+      );
   }
   // Kontoinställningen tillhör den inloggade användaren, inte en butik eller en roll.
   function updateLanguage(user, language) {
@@ -493,6 +526,7 @@ export function createStore() {
     return {
       ...data,
       role,
+      billing: shopBilling(shop),
       members: members.map((m) => {
         const user = users.get(m.userId);
         return {
@@ -505,6 +539,7 @@ export function createStore() {
     };
   }
   function createShop(user, body) {
+    requireWrite(billingFor(user));
     const shop = makeShop(body.name, user, body.currency, body.theme, body);
     shops.set(shop.id, shop);
     return view(shop, "owner");
@@ -533,6 +568,10 @@ export function createStore() {
     view,
     createShop,
     addMember,
+    billingFor,
+    shopBilling,
+    demoBilling,
+    requireWrite,
   };
 }
 

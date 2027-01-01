@@ -15,6 +15,8 @@ import Commissions from "./pages/Commissions";
 import Settings from "./pages/Settings";
 import Finance from "./pages/Finance";
 import Analytics from "./pages/Analytics";
+import Billing, { ReadOnlyNotice } from "./pages/Billing";
+import { hasAccess } from "../../shared/billing.js";
 import { pageEnabled } from "../../shared/workspace.js";
 
 const pages = {
@@ -27,6 +29,7 @@ const pages = {
   settings: Settings,
   expenses: Finance,
   analytics: Analytics,
+  billing: Billing,
 };
 const TOKEN = "artist-alley-hub-token",
   SHOP = "artist-alley-hub-shop";
@@ -50,6 +53,7 @@ export default function App() {
     [loading, setLoading] = useState(!!token),
     [retry, setRetry] = useState(0),
     [busy, setBusy] = useState(false);
+  const readOnly = !!shop?.billing && !hasAccess(shop.billing);
   const locked = useRef(false),
     activeId = useRef(""),
     activeToken = useRef(token);
@@ -133,6 +137,15 @@ export default function App() {
     window.scrollTo(0, 0);
   }
   async function mutate(path, method, body, { quiet = false, signal } = {}) {
+    if (readOnly || (shop?.billing && !hasAccess(shop.billing))) {
+      const message =
+        "Provperioden eller abonnemanget har gått ut. Arbetsytan är skrivskyddad.";
+      if (!quiet) {
+        setError(message);
+        if (shop.role === "owner") setPage("billing");
+      }
+      throw Object.assign(new Error(message), { status: 402 });
+    }
     if (locked.current) throw new Error("Vänta tills ändringen har sparats.");
     const id = shopId,
       currentToken = token;
@@ -156,7 +169,24 @@ export default function App() {
     } catch (err) {
       if (activeToken.current === currentToken) {
         if (err.status === 401) logoutLocal();
-        else if (!quiet) setError(err.message);
+        else if (err.status === 402 && activeId.current === id) {
+          // Serverns abonnemangsbesked är auktoritativt, exempelvis efter ändring på annan enhet.
+          setShop((previous) =>
+            previous?.id === id
+              ? {
+                  ...previous,
+                  billing: {
+                    ...previous.billing,
+                    status: "expired",
+                    canWrite: false,
+                    accessEndsAt: new Date(0).toISOString(),
+                  },
+                }
+              : previous,
+          );
+          if (!quiet && shop.role === "owner") setPage("billing");
+          if (!quiet) setError(err.message);
+        } else if (!quiet) setError(err.message);
       }
       throw err;
     } finally {
@@ -200,6 +230,36 @@ export default function App() {
       throw err;
     }
   }
+  async function manageBilling(action) {
+    if (locked.current) throw new Error("Vänta tills ändringen har sparats.");
+    const currentToken = token,
+      id = shopId;
+    locked.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api("/billing/demo", {
+        token,
+        method: "POST",
+        body: { action },
+      });
+      if (activeToken.current !== currentToken) return;
+      setUser(result.user);
+      setShops(result.shops);
+      if (id && activeId.current === id) {
+        const updated = await api("/shops/" + id, { token: currentToken });
+        if (activeId.current === id && activeToken.current === currentToken)
+          setShop(updated);
+      }
+    } catch (err) {
+      if (err.status === 401 && activeToken.current === currentToken)
+        logoutLocal();
+      throw err;
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
   function logout() {
     if (locked.current) return;
     api("/auth/logout", { token, method: "POST" }).catch(() => {});
@@ -219,7 +279,13 @@ export default function App() {
   );
   if (!token) return <Auth onLogin={accept} />;
   if (!loading && user && !shopId)
-    return <Onboarding create={create} logout={logout} />;
+    return user.billing && !hasAccess(user.billing) ? (
+      <div className="billing-standalone" data-theme="sage">
+        <Billing user={user} manageBilling={manageBilling} logout={logout} />
+      </div>
+    ) : (
+      <Onboarding create={create} logout={logout} />
+    );
   if (loading || !user || !shop)
     return (
       <div className="loading-screen" data-theme="sage">
@@ -256,10 +322,16 @@ export default function App() {
       switchShop={(id) => {
         if (!locked.current && id !== shopId) choose(id);
       }}
-      onNewShop={() => setNewShop(true)}
+      onNewShop={() => {
+        if (user.billing && !hasAccess(user.billing)) navigate("billing");
+        else setNewShop(true);
+      }}
       logout={logout}
     >
       {errorBanner}
+      {readOnly && currentPage !== "billing" && (
+        <ReadOnlyNotice shop={shop} navigate={navigate} />
+      )}
       {busy && (
         <div className="saving-indicator" role="status">
           {tr("Sparar…")}
@@ -272,6 +344,9 @@ export default function App() {
         navigate={navigate}
         mutate={mutate}
         saveLanguage={saveLanguage}
+        manageBilling={manageBilling}
+        logout={logout}
+        readOnly={readOnly}
       />
       {newShop && (
         <Onboarding create={create} onClose={() => setNewShop(false)} />

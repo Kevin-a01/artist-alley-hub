@@ -216,12 +216,12 @@ function ArchiveForm({ shop, mutate, onClose }) {
     </Modal>
   );
 }
-export default function Sales({ shop, mutate, user }) {
+export default function Sales({ shop, mutate, user, readOnly = false }) {
   const { t: tr, locale } = useTranslation();
   const queue = useCheckoutQueue(shop, user, mutate);
   const [quick, setQuick] = useState(false);
   const pending = queue.records.length > 0;
-  const quickEnabled = quick && moduleEnabled(shop, "inventory");
+  const quickEnabled = quick && !readOnly && moduleEnabled(shop, "inventory");
   const initial = () => ({
     name: "",
     price: "",
@@ -269,6 +269,7 @@ export default function Sales({ shop, mutate, user }) {
             <Button
               icon={Zap}
               variant={quick ? "secondary" : "primary"}
+              disabled={readOnly}
               onClick={() => setQuick((value) => !value)}
             >
               {tr(quick ? "Vanlig försäljning" : "Snabbkassa")}
@@ -278,7 +279,11 @@ export default function Sales({ shop, mutate, user }) {
             variant="secondary"
             icon={Archive}
             disabled={
-              !shop.sales.length || pending || queue.syncing || !queue.online
+              readOnly ||
+              !shop.sales.length ||
+              pending ||
+              queue.syncing ||
+              !queue.online
             }
             onClick={() => setArchive(true)}
           >
@@ -474,7 +479,11 @@ export default function Sales({ shop, mutate, user }) {
               <Button
                 type="submit"
                 disabled={
-                  form.busy || pending || queue.syncing || !queue.online
+                  readOnly ||
+                  form.busy ||
+                  pending ||
+                  queue.syncing ||
+                  !queue.online
                 }
                 icon={Plus}
               >

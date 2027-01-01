@@ -23,6 +23,7 @@ import { useTranslation } from "../i18n";
 import { money, nameOf, parsePrice } from "../utils";
 import { pendingQuantity } from "../hooks/useCheckoutQueue";
 import { downloadCsv } from "../exportCsv";
+import { hasAccess } from "../../../shared/billing.js";
 
 export function PendingCheckout({ queue, currency }) {
   const { t: tr, locale, language } = useTranslation();
@@ -217,6 +218,12 @@ export default function QuickCheckout({ shop, queue }) {
   }
   function confirm() {
     if (submitting.current || !cart.length || !queue.ready || !valid) return;
+    if (shop.billing && !hasAccess(shop.billing)) {
+      setError(
+        "Provperioden eller abonnemanget har gått ut. Arbetsytan är skrivskyddad.",
+      );
+      return;
+    }
     submitting.current = true;
     setError("");
     setMessage("");

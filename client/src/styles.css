@@ -3225,3 +3225,144 @@ td strong {
     gap: 5px;
   }
 }
+
+/* En plan, ett pris och en tydlig provperiod. Inställningar flyttar hit betalningar. */
+.billing-page {
+  display: grid;
+  gap: 18px;
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+}
+.billing-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+}
+.billing-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.billing-plan-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+}
+.billing-card h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.billing-card p {
+  margin: 0;
+}
+.billing-price {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.billing-price strong {
+  font-size: 38px;
+  letter-spacing: -0.04em;
+  color: var(--accent-dark);
+}
+.billing-price span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.billing-period {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  background: var(--accent-light);
+  padding: 14px;
+  border-radius: 11px;
+}
+.billing-period div {
+  display: grid;
+  gap: 5px;
+}
+.billing-period small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.billing-features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.billing-features li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+}
+.billing-features svg {
+  color: var(--accent-dark);
+  flex-shrink: 0;
+}
+.billing-expired {
+  background: #fff0eb;
+  color: #9d413e;
+}
+.billing-demo-options {
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.billing-demo-options summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.billing-demo-options p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.billing-demo-options .dashboard-heading-actions {
+  justify-content: flex-start;
+}
+.billing-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  background: #fff4ec;
+  border: 1px solid #e8cdb8;
+  border-radius: 12px;
+  color: #704424;
+}
+.billing-notice div {
+  flex: 1 1 270px;
+}
+.billing-notice p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.billing-standalone {
+  min-height: 100dvh;
+  padding: 32px 16px;
+  background: var(--bg);
+}
+@media (max-width: 600px) {
+  .billing-card {
+    padding: 18px;
+  }
+  .billing-price strong {
+    font-size: 32px;
+  }
+}

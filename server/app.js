@@ -59,6 +59,16 @@ export function createApp(store = createStore()) {
     store.sessions.delete(req.token);
     res.json({ ok: true });
   });
+  // Billing är ett kontoärende, inte en butiksåtgärd. Ingen riktig betalning i demo-API:t.
+  api.get("/billing", (req, res) =>
+    res.json({ billing: store.billingFor(req.user) }),
+  );
+  api.post("/billing/demo", (req, res) =>
+    res.json({
+      user: store.demoBilling(req.user, body(req)),
+      shops: store.myShops(req.user),
+    }),
+  );
   api.post("/shops", (req, res) =>
     res.status(201).json(store.createShop(req.user, body(req))),
   );
@@ -74,6 +84,13 @@ export function createApp(store = createStore()) {
     shop,
   );
   shop.get("/", data);
+  // Servern (inte React) avgör om ägarens abonnemang ger skrivbehörighet.
+  // Medlemmar delar ägarens åtkomst; läsning och export är inte låsta.
+  shop.use((req, _res, next) => {
+    if (!["GET", "HEAD", "OPTIONS"].includes(req.method))
+      store.requireWrite(store.shopBilling(req.shop));
+    next();
+  });
   function owner(req, _res, next) {
     if (req.role !== "owner")
       fail("Endast butiksägaren kan ändra inställningar.", 403);

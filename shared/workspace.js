@@ -131,6 +131,7 @@ export function pageEnabled(shop, page) {
   return (
     page === "overview" ||
     page === "settings" ||
+    page === "billing" ||
     (moduleOptions.some(([key]) => key === page && key !== "production") &&
       moduleEnabled(shop, page))
   );
