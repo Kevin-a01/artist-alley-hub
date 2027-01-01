@@ -157,6 +157,8 @@ export function newShop(
     tasks: [],
     commissions: [],
     activeEventId: null,
+    salesRoundId: id(), // Byts vid konventbyte/arkivering; offline-köp kan aldrig hamna i fel omgång.
+    checkoutReceipts: new Map(),
   };
 }
 const relativeDay = (offset) => {
@@ -487,7 +489,7 @@ export function createStore() {
     return { shop, role: membership.role };
   }
   function view(shop, role) {
-    const { members, ...data } = shop;
+    const { members, checkoutReceipts, ...data } = shop;
     return {
       ...data,
       role,
@@ -663,6 +665,9 @@ export function updateSettings(shop, body) {
     if (item.makerId && !next.makers.some((m) => m.id === item.makerId))
       fail("Byt maker på tilldelade uppgifter och commissions först.");
   // Döljning raderar aldrig data. Ett tomt aktivt konvent kan dock kopplas loss.
-  if (!next.modules.calendar && !shop.sales.length) next.activeEventId = null;
+  if (!next.modules.calendar && !shop.sales.length && shop.activeEventId) {
+    next.activeEventId = null;
+    next.salesRoundId = id();
+  }
   Object.assign(shop, next);
 }

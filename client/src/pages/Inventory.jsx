@@ -1,6 +1,9 @@
 import { useTranslation } from "../i18n";
 import { moduleEnabled } from "../../../shared/workspace.js";
 import { useState } from "react";
+import InventoryImport from "../components/InventoryImport";
+import { inventoryCsvRows } from "../../../shared/inventoryCsv.js";
+import { downloadCsv } from "../exportCsv";
 import {
   Package,
   Plus,
@@ -10,6 +13,8 @@ import {
   Minus,
   Pencil,
   Trash2,
+  Upload,
+  Download,
 } from "lucide-react";
 import {
   Button,
@@ -203,7 +208,8 @@ function ProductForm({ shop, item, onClose, mutate }) {
   );
 }
 export default function Inventory({ shop, mutate }) {
-  const { t: tr, locale } = useTranslation();
+  const [importing, setImporting] = useState(false);
+  const { t: tr, locale, language } = useTranslation();
   const production = moduleEnabled(shop, "production");
   const [search, setSearch] = useState(""),
     [category, setCategory] = useState(""),
@@ -241,9 +247,28 @@ export default function Inventory({ shop, mutate }) {
               : tr("Produkter, varianter och lagersaldo.")}
           </p>
         </div>
-        <Button icon={Plus} onClick={() => setEditing({})}>
-          {tr("Ny produkt")}
-        </Button>
+        <div className="dashboard-heading-actions">
+          <Button
+            icon={Upload}
+            variant="secondary"
+            onClick={() => setImporting(true)}
+          >
+            {tr("Importera CSV")}
+          </Button>
+          <Button
+            icon={Download}
+            variant="secondary"
+            disabled={!shop.inventory.length}
+            onClick={() =>
+              downloadCsv("inventory.csv", inventoryCsvRows(shop), language)
+            }
+          >
+            {tr("Exportera CSV")}
+          </Button>
+          <Button icon={Plus} onClick={() => setEditing({})}>
+            {tr("Ny produkt")}
+          </Button>
+        </div>
       </div>
       <div className="stats-grid workspace-stats">
         <Stat
@@ -384,6 +409,13 @@ export default function Inventory({ shop, mutate }) {
               {tr("Ny produkt")}
             </Button>
           }
+        />
+      )}
+      {importing && (
+        <InventoryImport
+          shop={shop}
+          mutate={mutate}
+          onClose={() => setImporting(false)}
         />
       )}
       {editing && (

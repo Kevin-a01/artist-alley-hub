@@ -733,3 +733,117 @@ test("Widgetlayout sparas per butik, valideras atomärt och kan bara ändras av 
   });
   assert.deepEqual(reset.dashboardLayout, original);
 });
+
+test("CSV-import är atomär, validerar dubbletter och tillhör rätt butik", async () => {
+  const a = await register("Import", "csv-import@example.test"),
+    b = await register("Other", "csv-other@example.test"),
+    p = shopPath(a),
+    t = a.token;
+  let s = await call(p, "GET", t);
+  const csv =
+    "produktnamn;pris;antal;maker\nSticker;25,50;4;" +
+    s.makers[0].name +
+    "\nPrint;99;3;" +
+    s.makers[0].name;
+  await call(p + "/inventory/import", "POST", b.token, { csv }, 404);
+  await call(
+    p + "/inventory/import",
+    "POST",
+    t,
+    { csv: csv + "\nBad;-1;3;" },
+    400,
+  );
+  assert.equal((await call(p, "GET", t)).inventory.length, 0);
+  s = await call(p + "/inventory/import", "POST", t, { csv });
+  assert.equal(s.inventory.length, 2);
+  assert.equal(s.inventory[0].priceCents, 2550);
+  assert.equal(s.inventory[1].quantity, 3);
+  assert.equal(s.inventory[0].makerId, s.makers[0].id);
+  await call(p + "/inventory/import", "POST", t, { csv }, 400);
+  assert.equal((await call(p, "GET", t)).inventory.length, 2);
+  assert.equal((await call(shopPath(b), "GET", b.token)).inventory.length, 0);
+});
+
+test("Snabbkassa sparar hela köpet en gång, bevarar försäljningstid och skyddar konventomgången", async () => {
+  const a = await register("Checkout", "checkout@example.test"),
+    b = await register("Other", "checkout-other@example.test"),
+    p = shopPath(a),
+    t = a.token;
+  let s = await call(p, "GET", t);
+  s = await call(p + "/inventory/import", "POST", t, {
+    csv: "name,price,quantity\nSticker,25,5\nPrint,90,2",
+  });
+  const [sticker, print] = s.inventory;
+  const line = (product, quantity) => ({
+    inventoryId: product.id,
+    quantity,
+    priceCents: product.priceCents,
+    makerId: s.makers[0].id,
+  });
+  const body = {
+    clientId: "11111111-1111-4111-8111-111111111111",
+    roundId: s.salesRoundId,
+    eventId: s.activeEventId,
+    currency: s.currency,
+    soldAt: "2026-12-30T12:00:00.000Z",
+    paymentId: s.payments[0].id,
+    lines: [line(sticker, 2), line(print, 1)],
+  };
+  await call(p + "/sales/checkout", "POST", b.token, body, 404);
+  // Samma produkt kan finnas flera gånger i en manipulerad request. Summera lagersaldot först.
+  await call(
+    p + "/sales/checkout",
+    "POST",
+    t,
+    { ...body, lines: [line(sticker, 3), line(sticker, 3)] },
+    409,
+  );
+  await call(
+    p + "/sales/checkout",
+    "POST",
+    t,
+    { ...body, lines: [line(sticker, 1), line(print, 9)] },
+    409,
+  );
+  let unchanged = await call(p, "GET", t);
+  assert.equal(unchanged.inventory[0].quantity, 5);
+  assert.equal(unchanged.sales.length, 0);
+  s = await call(p + "/sales/checkout", "POST", t, body);
+  assert.equal(s.checkoutConfirmedId, body.clientId);
+  assert.equal(s.checkoutReceipts, undefined);
+  assert.equal(s.sales.length, 2);
+  assert.equal(s.sales[0].checkoutId, s.sales[1].checkoutId);
+  assert.equal(s.sales[0].date, body.soldAt);
+  assert.equal(s.inventory[0].quantity, 3);
+  assert.equal(s.inventory[1].quantity, 1);
+  // Simulerar uteblivet svar/synkning igen.
+  s = await call(p + "/sales/checkout", "POST", t, body);
+  assert.equal(s.sales.length, 2);
+  assert.equal(s.inventory[0].quantity, 3);
+  await call(
+    p + "/sales/checkout",
+    "POST",
+    t,
+    { ...body, lines: [line(sticker, 1)] },
+    409,
+  );
+  s = await call(p + "/archives", "POST", t, {
+    name: "Convention",
+    date: "2026-12-30",
+  });
+  assert.notEqual(s.salesRoundId, body.roundId);
+  // Ett redan sparat köp kan bekräftas även om det nu har arkiverats.
+  s = await call(p + "/sales/checkout", "POST", t, body);
+  assert.equal(s.checkoutConfirmedId, body.clientId);
+  assert.equal(s.sales.length, 0);
+  assert.equal(s.archives[0].sales.length, 2);
+  // Ett nytt fördröjt köp från den gamla omgången får inte hamna i den nya.
+  await call(
+    p + "/sales/checkout",
+    "POST",
+    t,
+    { ...body, clientId: "22222222-2222-4222-8222-222222222222" },
+    409,
+  );
+  assert.equal((await call(p, "GET", t)).inventory[0].quantity, 3);
+});
