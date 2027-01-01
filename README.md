@@ -65,6 +65,28 @@ olika funktioner och produktkategorier, men lägger inte in fiktiv försäljning
 - Förslag på kategorier och betalmetoder skapas på kontots valda språk. Befintliga produktnamn, kategorier, belopp, kalenderposter och annan butiksdata ändras inte när en användare byter språk.
 - Datum och valutaformat följer användarens språk; butikens valuta ändras inte. Kontots språk sparas fortfarande i arbetsminnet i demoläget.
 
+## Convention & Finance (0.3)
+
+Två nya valbara moduler under Inställningar: **Finance / Ekonomi** och **Analytics / Statistik**.
+
+- Budget per konvent, utgifter med kategori, datum, anteckning och valfri konventkoppling. Utgifter kan skapas, redigeras och tas bort. Event kan redigeras utan att budget eller ekonomiska länkar försvinner.
+- Filtrera ekonomisidan på alla konvent, ett enskilt konvent eller utgifter/försäljning utan konvent. Budgeten jämförs med registrerade kostnader, och resultatet är försäljningsvärde minus registrerade utgifter. Det är inte bokförd vinst; moms, skatt, commissions och oregistrerade kostnader ingår inte automatiskt.
+- Vid arkivering sparas `eventId` för att koppla försäljningssnapshot till konventets ekonomi. Arkiv utan konvent förblir okopplade; ingen automatisk matchning på namn. Konvent med ekonomiska länkar får inte tas bort.
+- Statistik: filtrera efter konvent och försäljningsdatum, se säljsummor, antal produkter, antal poster, genomsnitt per post och uppdelning per månad, produkt, maker, betalsätt och konvent.
+- CSV-export av filtrerade försäljningar respektive utgifter. Exporten sker lokalt, skyddar textfält mot formelinjektion, och använder semikolon/decimalkomma för svenska och komma/decimalpunkt för engelska. CSV-import tillkommer senare.
+- `shared/finance.js` samlar beräkningar och kategorier. `server/store.js` validerar utgifter och låser valuta vid befintliga ekonomiska poster. `server/app.js` hanterar `/expenses`, `/budgets/:eventId` och konventkopplade arkiv.
+- `client/src/pages/Finance.jsx`, `Analytics.jsx` och `components/FinanceUI.jsx` innehåller vyerna. Båda språk stöds. Alla belopp lagras i minsta valutaenhet och data är separerad per butik i dummy-servern.
+
+## Redigerbar Overview (0.3.2)
+
+Butiksägaren kan välja **Edit widgets / Redigera widgets** direkt på Overview:
+- Dra själva kortet med musen eller dra i rubriken på mobilen. Kortet följer pekaren, släppmålet markeras och sidan scrollar nära kanterna. Escape eller släpp utanför rutnätet avbryter. Pilknappar fungerar fortfarande.
+- Välja bredd (små statistikkort har även kompakt storlek), dölja/lägga tillbaka kort individuellt och återställa standard.
+- Se en förhandsvisning under redigering. Spara layout eller avbryt utan att ändra butikens sparade layout.
+- Tillverkningsmål och tillverkningsplan är separata widgets. Avstängda moduler döljer ändå sina kort; den tidigare ordningen och storleken finns kvar.
+
+Layouten tillhör butiken, inte användarens enhet. `shared/dashboard.js` innehåller standardlayout, validering och ren logik för ordning/storlek. `client/src/components/DashboardLayout.jsx` innehåller redigeraren; `Dashboard.jsx` renderar innehållet i korten. `client/src/hooks/useWidgetDrag.js` hanterar pekarhändelser, förhandsvisning, släppmål och scroll utan extra beroenden. `PATCH /api/shops/:shopId/dashboard` validerar ägarbehörighet, synlighet och komplett widgetlayout. `dashboard` sparar synlighet och `dashboardLayout` sparar ordning/bredd. Alla inställningar ligger ännu i dummy-serverns arbetsminne.
+
 ## Funktioner i första versionen
 
 - Testkonton och butiksväxling. Varje butik har separat data, färgtema och inställningar.

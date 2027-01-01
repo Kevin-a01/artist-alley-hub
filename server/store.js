@@ -1,3 +1,9 @@
+import {
+  defaultDashboardLayout,
+  isValidDashboardLayout,
+  dashboardDraft,
+} from "../shared/dashboard.js";
+import { expenseCategories, hasFinancialRecords } from "../shared/finance.js";
 import { defaultLanguage, isLanguage, translate } from "../shared/i18n.js";
 // Testdata och enkel affärslogik. Varje butik är ett separat objekt i arbetsminnet.
 import {
@@ -131,6 +137,9 @@ export function newShop(
     template: template.id,
     modules,
     dashboard,
+    dashboardLayout: checkedDashboardLayout(
+      options.dashboardLayout ?? defaultDashboardLayout(),
+    ),
     members: [{ userId: owner.id, role: "owner" }],
     categories: choices(template.categories.map(tr)),
     makers: choices([owner.name]),
@@ -143,6 +152,7 @@ export function newShop(
     inventory: [],
     sales: [],
     archives: [],
+    expenses: [],
     events: [],
     tasks: [],
     commissions: [],
@@ -212,6 +222,7 @@ function seedShop(owner, alternate = false) {
       date: relativeDay(18),
       location: alternate ? "Malmö" : "Göteborg",
       description: tr("Bord, display och nya produkter."),
+      budgetCents: alternate ? 16000 : 450000,
     },
     {
       id: id(),
@@ -219,6 +230,55 @@ function seedShop(owner, alternate = false) {
       date: relativeDay(62),
       location: "Stockholm",
       description: tr("Förbered sortimentet."),
+      budgetCents: null,
+    },
+  ];
+  // Ett avslutat event gör det möjligt att prova ekonomi efter arkivering.
+  const pastEvent = {
+    id: id(),
+    name: alternate ? "Winter Art Fair" : tr("Vintermarknaden"),
+    date: relativeDay(-23),
+    location: "Stockholm",
+    description: "",
+    budgetCents: alternate ? 12000 : 150000,
+  };
+  shop.events.push(pastEvent);
+  shop.expenses = [
+    {
+      id: id(),
+      name: tr("Bordshyra"),
+      category: "table",
+      amountCents: alternate ? 5000 : 55000,
+      date: relativeDay(-25),
+      eventId: pastEvent.id,
+      note: "",
+    },
+    {
+      id: id(),
+      name: tr("Material"),
+      category: "materials",
+      amountCents: alternate ? 2500 : 38000,
+      date: relativeDay(-24),
+      eventId: pastEvent.id,
+      note: "",
+    },
+    {
+      id: id(),
+      name: tr("Bordshyra"),
+      category: "table",
+      amountCents: alternate ? 6500 : 125000,
+      date: relativeDay(-2),
+      eventId: shop.events[0].id,
+      note: "",
+    },
+    {
+      id: id(),
+      name: tr("Förpackning"),
+      category: "packaging",
+      amountCents: alternate ? 1200 : 16000,
+      date: relativeDay(-3),
+      eventId: null,
+      note: "",
     },
   ];
   shop.tasks = [
@@ -276,13 +336,14 @@ function seedShop(owner, alternate = false) {
     quantity: i + 2,
     maker: labelOf(shop.makers, item.makerId),
     payment: shop.payments[i % shop.payments.length].name,
-    date: timestamp(),
+    date: pastEvent.date + "T12:00:00Z",
   }));
   shop.archives = [
     {
       id: id(),
-      name: alternate ? "Winter Art Fair" : tr("Vintermarknaden"),
-      date: relativeDay(-23),
+      name: pastEvent.name,
+      date: pastEvent.date,
+      eventId: pastEvent.id,
       currency: shop.currency,
       sales: sold,
     },
@@ -521,6 +582,33 @@ export function saleInput(shop, body) {
     fail("Det finns inte tillräckligt i lager.", 409);
   return { sale, product };
 }
+export function expenseInput(shop, body) {
+  const eventId =
+    body.eventId == null || body.eventId === "" ? null : body.eventId;
+  if (eventId !== null) getItem(shop.events, eventId);
+  if (!expenseCategories.some(([key]) => key === body.category))
+    fail("Välj en giltig utgiftskategori.");
+  return {
+    name: string(body.name, "Utgift"),
+    category: body.category,
+    date: date(body.date),
+    amountCents: integer(body.amountCents, "Belopp", 1, 100000000),
+    eventId,
+    note: string(body.note ?? "", "Anteckning", 500, true),
+  };
+}
+function checkedDashboardLayout(layout) {
+  if (!isValidDashboardLayout(layout)) fail("Ogiltig widgetlayout.");
+  return layout.map(({ id, size }) => ({ id, size }));
+}
+// Separat endpoint för layoutredigering. Validera hela ändringen innan data uppdateras.
+export function updateDashboard(shop, body) {
+  if (body.dashboard === undefined || body.dashboardLayout === undefined)
+    fail("Ogiltig widgetlayout.");
+  const dashboard = flags(body.dashboard, dashboardOptions, defaultDashboard());
+  const dashboardLayout = checkedDashboardLayout(body.dashboardLayout);
+  Object.assign(shop, { dashboard, dashboardLayout });
+}
 export function updateSettings(shop, body) {
   const next = {
     name: string(body.name, "Butiksnamn"),
@@ -529,19 +617,16 @@ export function updateSettings(shop, body) {
     theme: body.theme,
     currency: body.currency,
     modules: validateModules(flags(body.modules, moduleOptions, shop.modules)),
-    dashboard: flags(body.dashboard, dashboardOptions, shop.dashboard),
+    dashboard: flags(
+      body.dashboard,
+      dashboardOptions,
+      dashboardDraft(shop).dashboard,
+    ),
   };
   if (!themes.includes(next.theme) || !currencies.includes(next.currency))
     fail("Kontrollera tema och valuta.");
-  if (
-    next.currency !== shop.currency &&
-    [shop.inventory, shop.sales, shop.archives, shop.commissions].some(
-      (rows) => rows.length,
-    )
-  )
-    fail(
-      "Valutan kan inte ändras när butiken har sparade produkter eller försäljningar.",
-    );
+  if (next.currency !== shop.currency && hasFinancialRecords(shop))
+    fail("Valutan kan inte ändras när butiken har ekonomiska poster.");
   for (const key of ["categories", "makers", "payments"]) {
     if (
       !Array.isArray(body[key]) ||

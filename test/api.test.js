@@ -216,6 +216,8 @@ test("Registrering utan butik och onboarding med anpassad mall", async () => {
     calendar: true,
     commissions: true,
     history: false,
+    expenses: false,
+    analytics: false,
   };
   const input = {
     name: "Illustration Studio",
@@ -459,4 +461,275 @@ test("Språk är engelska som standard, valbart vid registrering och personligt 
     201,
   );
   assert.equal(swedishDemo.user.language, "sv");
+});
+
+test("Konventbudget, utgifter och försäljning är kopplade även efter arkivering", async () => {
+  const a = await register("Finance", "finance@example.test"),
+    b = await register("Other", "finance-other@example.test"),
+    p = shopPath(a),
+    t = a.token;
+  let s = await call(p, "GET", t);
+  assert.equal(s.modules.expenses, true);
+  assert.equal(s.modules.analytics, true);
+  assert.deepEqual(s.expenses, []);
+  s = await call(p + "/events", "POST", t, {
+    name: "Weekend Market",
+    date: "2027-03-20",
+  });
+  const event = s.events[0];
+  s = await call(p + "/events", "POST", t, {
+    name: "Second Market",
+    date: "2027-04-20",
+  });
+  const otherEvent = s.events[1];
+  await call(
+    p + "/budgets/" + event.id,
+    "PATCH",
+    b.token,
+    { budgetCents: 50000 },
+    404,
+  );
+  await call(p + "/budgets/" + event.id, "PATCH", t, { budgetCents: -1 }, 400);
+  s = await call(p + "/budgets/" + event.id, "PATCH", t, {
+    budgetCents: 50000,
+  });
+  assert.equal(s.events[0].budgetCents, 50000);
+  await call(p + "/settings", "PATCH", t, { ...s, currency: "EUR" }, 400);
+  const input = {
+    name: "Table",
+    category: "table",
+    amountCents: 18000,
+    date: "2027-03-18",
+    eventId: event.id,
+    note: "Paid",
+  };
+  await call(p + "/expenses", "POST", t, { ...input, eventId: "unknown" }, 404);
+  await call(
+    p + "/expenses",
+    "POST",
+    t,
+    { ...input, category: "unknown" },
+    400,
+  );
+  await call(p + "/expenses", "POST", t, { ...input, amountCents: 0 }, 400);
+  await call(p + "/expenses", "POST", t, { ...input, amountCents: 1.5 }, 400);
+  await call(p + "/expenses", "POST", t, { ...input, date: "2027-02-30" }, 400);
+  s = await call(p + "/expenses", "POST", t, input);
+  const expense = s.expenses[0];
+  assert.equal(expense.eventId, event.id);
+  s = await call(p + "/expenses/" + expense.id, "PATCH", t, {
+    ...input,
+    amountCents: 20000,
+  });
+  assert.equal(s.expenses[0].amountCents, 20000);
+  await call(p + "/events/" + event.id, "DELETE", t, undefined, 409);
+  await call(p + "/expenses/" + expense.id, "DELETE", b.token, undefined, 404);
+  s = await call(p + "/active-event", "PATCH", t, { eventId: event.id });
+  s = await call(p + "/sales", "POST", t, {
+    name: "Print",
+    priceCents: 12000,
+    quantity: 3,
+    makerId: s.makers[0].id,
+    paymentId: s.payments[0].id,
+  });
+  const { financeSummary } = await import("../shared/finance.js");
+  assert.deepEqual(financeSummary(s, event.id), {
+    revenue: 36000,
+    expenses: 20000,
+    result: 16000,
+    budget: 50000,
+    budgetRemaining: 30000,
+  });
+  await call(
+    p + "/archives",
+    "POST",
+    t,
+    { name: "Archive", date: "2027-03-20", eventId: otherEvent.id },
+    409,
+  );
+  s = await call(p + "/archives", "POST", t, {
+    name: "Archive",
+    date: "2027-03-20",
+    eventId: event.id,
+  });
+  assert.equal(s.archives[0].eventId, event.id);
+  assert.equal(s.sales.length, 0);
+  s = await call(p + "/events/" + event.id, "PATCH", t, {
+    name: "Renamed Market",
+    date: "2027-03-21",
+    location: "Gothenburg",
+    budgetCents: 0,
+  });
+  assert.equal(s.events[0].name, "Renamed Market");
+  assert.equal(s.events[0].budgetCents, 50000);
+  assert.equal(s.archives[0].name, "Archive");
+  assert.equal(s.archives[0].eventId, event.id);
+  assert.equal(financeSummary(s, event.id).revenue, 36000);
+  assert.equal(financeSummary(s).revenue, 36000);
+  assert.equal(financeSummary(s, otherEvent.id).revenue, 0);
+  s = await call(p + "/settings", "PATCH", t, {
+    ...s,
+    modules: { ...s.modules, expenses: false, analytics: false },
+  });
+  await call(p + "/expenses/" + expense.id, "DELETE", t, undefined, 403);
+  await call(p + "/budgets/" + event.id, "PATCH", t, { budgetCents: 0 }, 403);
+  assert.equal(s.expenses.length, 1);
+  s = await call(p + "/settings", "PATCH", t, {
+    ...s,
+    modules: { ...s.modules, expenses: true, analytics: true },
+  });
+  s = await call(p + "/expenses/" + expense.id, "DELETE", t);
+  assert.equal(s.expenses.length, 0);
+  s = await call(p + "/budgets/" + event.id, "PATCH", t, { budgetCents: null });
+  assert.equal(s.events[0].budgetCents, null);
+  // Arkivlänken är fortfarande skyddad även när budget och utgifter tagits bort.
+  await call(p + "/events/" + event.id, "DELETE", t, undefined, 409);
+  s = await call(p + "/events/" + otherEvent.id, "DELETE", t);
+  assert.equal(s.events.length, 1);
+});
+
+test("Finansdata tillhör butiken, budget noll är giltig och utgifter utan konvent fungerar", async () => {
+  const a = await register("Expense", "expense@example.test"),
+    b = await register("Member finance", "member-finance@example.test"),
+    p = shopPath(a),
+    t = a.token;
+  let s = await call(p + "/members", "POST", t, { email: b.user.email });
+  s = await call(p + "/expenses", "POST", b.token, {
+    name: "General packaging",
+    category: "packaging",
+    amountCents: 800,
+    date: "2027-03-20",
+    eventId: null,
+  });
+  assert.equal(s.expenses[0].eventId, null);
+  assert.equal((await call(shopPath(b), "GET", b.token)).expenses.length, 0);
+  await call(p + "/settings", "PATCH", t, { ...s, currency: "USD" }, 400);
+  s = await call(p + "/expenses/" + s.expenses[0].id, "DELETE", b.token);
+  s = await call(p + "/events", "POST", t, {
+    name: "Zero budget",
+    date: "2027-03-25",
+  });
+  s = await call(p + "/budgets/" + s.events[0].id, "PATCH", b.token, {
+    budgetCents: 0,
+  });
+  assert.equal(s.events[0].budgetCents, 0);
+  await call(p + "/settings", "PATCH", t, { ...s, currency: "USD" }, 400);
+  s = await call(p + "/budgets/" + s.events[0].id, "PATCH", t, {
+    budgetCents: null,
+  });
+  s = await call(p + "/settings", "PATCH", t, { ...s, currency: "USD" });
+  assert.equal(s.currency, "USD");
+});
+
+test("Widgetlayout sparas per butik, valideras atomärt och kan bara ändras av ägaren", async () => {
+  const a = await register("Widgets", "widgets@example.test"),
+    b = await register("Widget member", "widget-member@example.test"),
+    p = shopPath(a),
+    t = a.token;
+  let s = await call(p, "GET", t);
+  const original = s.dashboardLayout;
+  assert.ok(original.length > 0);
+  assert.equal(original[0].id, "inventory");
+  const layout = [
+    { id: "history", size: "large" },
+    ...original
+      .filter((item) => item.id !== "history")
+      .map((item) =>
+        item.id === "sales" ? { ...item, size: "medium" } : item,
+      ),
+  ];
+  const dashboard = {
+    ...s.dashboard,
+    production: false,
+    productionPlan: true,
+    calendar: false,
+  };
+  const update = { dashboard, dashboardLayout: layout };
+  await call(p + "/dashboard", "PATCH", null, update, 401);
+  await call(p + "/dashboard", "PATCH", b.token, update, 404);
+  s = await call(p + "/members", "POST", t, { email: b.user.email });
+  await call(p + "/dashboard", "PATCH", b.token, update, 403);
+  await call(
+    p + "/dashboard",
+    "PATCH",
+    t,
+    { ...update, dashboardLayout: layout.slice(1) },
+    400,
+  );
+  await call(
+    p + "/dashboard",
+    "PATCH",
+    t,
+    {
+      ...update,
+      dashboardLayout: layout.map((item, i) => (i === 1 ? layout[0] : item)),
+    },
+    400,
+  );
+  await call(
+    p + "/dashboard",
+    "PATCH",
+    t,
+    {
+      ...update,
+      dashboardLayout: layout.map((item) =>
+        item.id === "calendar" ? { ...item, size: "small" } : item,
+      ),
+    },
+    400,
+  );
+  await call(
+    p + "/dashboard",
+    "PATCH",
+    t,
+    {
+      ...update,
+      dashboardLayout: layout.map((item) =>
+        item.id === "calendar" ? { ...item, id: "unknown" } : item,
+      ),
+    },
+    400,
+  );
+  await call(
+    p + "/dashboard",
+    "PATCH",
+    t,
+    { ...update, dashboard: { sales: false } },
+    400,
+  );
+  const unchanged = await call(p, "GET", t);
+  assert.deepEqual(unchanged.dashboardLayout, original);
+  assert.equal(unchanged.dashboard.production, true);
+  s = await call(p + "/dashboard", "PATCH", t, update);
+  assert.deepEqual(s.dashboardLayout, layout);
+  assert.deepEqual(s.dashboard, dashboard);
+  const member = await call(p, "GET", b.token);
+  assert.deepEqual(member.dashboardLayout, layout);
+  assert.deepEqual(member.dashboard, dashboard);
+  s = await call(p + "/settings", "PATCH", t, {
+    ...s,
+    theme: "rose",
+    modules: { ...s.modules, inventory: false, production: false },
+  });
+  assert.deepEqual(s.dashboardLayout, layout);
+  assert.deepEqual(s.dashboard, dashboard);
+  assert.equal(
+    (await call(shopPath(b), "GET", b.token)).dashboardLayout[0].id,
+    "inventory",
+  );
+  s = await call(p + "/settings", "PATCH", t, {
+    ...s,
+    modules: { ...s.modules, inventory: true, production: true },
+    dashboard: { ...s.dashboard, calendar: true },
+  });
+  assert.deepEqual(s.dashboardLayout, layout);
+  assert.equal(s.dashboard.production, false);
+  assert.equal(s.dashboard.productionPlan, true);
+  const reset = await call(p + "/dashboard", "PATCH", t, {
+    dashboard: Object.fromEntries(
+      Object.keys(s.dashboard).map((key) => [key, true]),
+    ),
+    dashboardLayout: original,
+  });
+  assert.deepEqual(reset.dashboardLayout, original);
 });

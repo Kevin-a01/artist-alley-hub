@@ -468,6 +468,134 @@ export const english = {
   Eventnamn: "Event name",
   Uppgift: "Task",
   "Failed to fetch": "Could not reach the API.",
+
+  // Convention & Finance
+  Ekonomi: "Finance",
+  Statistik: "Analytics",
+  "Konventbudget, utgifter och resultat.":
+    "Convention budgets, expenses and results.",
+  "Analysera försäljning per produkt, maker och konvent.":
+    "Analyse sales by product, maker and convention.",
+  "Ekonomisk överblick": "Financial overview",
+  Försäljningsstatistik: "Sales analytics",
+  "Öppna ekonomi": "Open finance",
+  "Öppna statistik": "Open analytics",
+  Bordshyra: "Table fee",
+  Material: "Materials",
+  Transport: "Travel",
+  Boende: "Accommodation",
+  Förpackning: "Packaging",
+  Avgifter: "Fees",
+  Marknadsföring: "Marketing",
+  Konventfilter: "Convention filter",
+  "Alla konvent och övrigt": "All conventions and other sales",
+  "Utan konvent": "No convention",
+  "Ingen data ännu": "No data yet",
+  "Redigera budget": "Edit budget",
+  "Ingen budget satt": "No budget set",
+  "Sätt budget": "Set budget",
+  "Använd budget": "Budget used",
+  "Över budget med": "Over budget by",
+  "Budget kvar": "Budget remaining",
+  "Redigera utgift": "Edit expense",
+  "Ny utgift": "New expense",
+  "Beloppet måste vara större än noll.": "Amount must be greater than zero.",
+  Utgift: "Expense",
+  "T.ex. bordshyra": "E.g. table fee",
+  "Koppla till konvent": "Link to convention",
+  "Anteckning (valfritt)": "Note (optional)",
+  Anteckning: "Note",
+  "Spara utgift": "Save expense",
+  Konventbudget: "Convention budget",
+  Budget: "Budget",
+  "Lämna tomt för att rensa budgeten. Noll är också en giltig budget.":
+    "Leave blank to clear the budget. Zero is also a valid budget.",
+  "Spara budget": "Save budget",
+  "Planera konventbudgetar och håll koll på dina faktiska utgifter.":
+    "Plan convention budgets and track your actual expenses.",
+  "Aktiv och arkiverad försäljning": "Active and archived sales",
+  "Registrerade utgifter": "Recorded expenses",
+  utgifter: "expenses",
+  "Resultat efter utgifter": "Result after expenses",
+  "Försäljningsvärde minus registrerade utgifter":
+    "Sales value minus recorded expenses",
+  "Resultatet är en enkel summering av registrerade försäljningar och utgifter, inte bokförd vinst. Moms, skatt och oregistrerade kostnader är inte automatiskt beräknade. Commissions ingår inte.":
+    "This result is a simple total of recorded sales and expenses, not accounting profit. VAT, tax and unrecorded costs are not calculated automatically. Commissions are excluded.",
+  Konventbudgetar: "Convention budgets",
+  "Visa alla": "View all",
+  "Budgetar hör till konvent": "Budgets belong to conventions",
+  "Välj ett konvent för att jämföra budget och utgifter.":
+    "Choose a convention to compare budget and expenses.",
+  "Inga konvent ännu": "No conventions yet",
+  "Skapa ett event i kalendern för att lägga till en budget.":
+    "Create an event in the calendar to add a budget.",
+  "Utgifter per kategori": "Expenses by category",
+  "Inga registrerade utgifter": "No recorded expenses",
+  Utgifter: "Expenses",
+  "Sök utgift": "Search expenses",
+  Konvent: "Convention",
+  "Ta bort utgiften?": "Delete this expense?",
+  "Inga utgifter hittades": "No expenses found",
+  "Registrera en utgift eller ändra filtret.":
+    "Record an expense or change the filter.",
+  "Se vilka produkter, konvent och betalsätt som står för din försäljning.":
+    "See which products, conventions and payment methods contribute to your sales.",
+  "Från datum": "From date",
+  "Till datum": "To date",
+  "Rensa filter": "Clear filters",
+  "Startdatum får inte vara efter slutdatum.":
+    "Start date must not be after end date.",
+  "Totalt antal produkter": "Total product quantity",
+  "Registrerade försäljningar": "Recorded sales",
+  "Antal försäljningsposter": "Number of sales entries",
+  "Snitt per försäljningspost": "Average per sales entry",
+  "Inte per kund eller order": "Not per customer or order",
+  "Försäljning per månad": "Sales by month",
+  "Bästsäljande produkter": "Top-selling products",
+  "Visar de tio produkterna med högst försäljningsvärde.":
+    "Showing the ten products with the highest sales value.",
+  "Försäljning per konvent": "Sales by convention",
+  "Statistiken visar registrerade försäljningar, inte vinst eller commissions. Arkiverad försäljning räknas bara en gång.":
+    "Analytics show recorded sales, not profit or commissions. Archived sales are counted only once.",
+  "Resultatet visar registrerade belopp, inte bokförd vinst.":
+    "The result shows recorded amounts, not accounting profit.",
+  "Kopplingen används för konventets budget och statistik.":
+    "This link is used for the convention's budget and analytics.",
+  "Arkivet måste kopplas till det aktiva konventet.":
+    "The archive must be linked to the active convention.",
+  "Konventet har budget, utgifter eller arkiverad försäljning kopplad till sig.":
+    "The convention has a budget, expenses or archived sales linked to it.",
+  "Välj en giltig utgiftskategori.": "Choose a valid expense category.",
+  "Valutan kan inte ändras när butiken har ekonomiska poster.":
+    "Currency cannot be changed while the shop has financial records.",
+
+  "Exportera CSV": "Export CSV",
+  Styckepris: "Unit price",
+  "Redigera event": "Edit event",
+
+  // Editable Overview
+  "Redigera widgets": "Edit widgets",
+  "Anpassa din överblick": "Customise your overview",
+  "Dra ett kort dit du vill ha det och släpp. På mobil drar du i rubriken. Du kan också använda pilarna.":
+    "Drag a widget where you want it and drop it. On mobile, drag from the heading. You can also use the arrows.",
+  "Återställ standard": "Reset defaults",
+  "Spara layout": "Save layout",
+  "Widgetlayouten har sparats.": "Widget layout saved.",
+  "Lägg till widgets": "Add widgets",
+  "Aktivera en funktion i Inställningar för att få fler widgets.":
+    "Enable a feature in Settings to get more widgets.",
+  "Lägg till widgets från listan ovan.": "Add widgets from the list above.",
+  "Välj vilka widgets du vill se. Avstängda funktioner aktiveras i Inställningar.":
+    "Choose which widgets you want to see. Enable disabled features in Settings.",
+  "Dra för att flytta widget": "Drag to move widget",
+  "Dölj widget": "Hide widget",
+  "Flytta tidigare": "Move earlier",
+  "Flytta senare": "Move later",
+  Storlek: "Size",
+  Liten: "Small",
+  Mellan: "Medium",
+  "Hel bredd": "Full width",
+  "Ogiltig widgetlayout.": "Invalid widget layout.",
 };
 
 // Bevara blanksteg runt textfragment (t.ex. antal + " st").

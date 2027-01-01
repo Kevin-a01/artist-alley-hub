@@ -27,6 +27,8 @@ test("Alla React-sidor kan renderas på engelska och svenska", async () => {
       "Commissions",
       "History",
       "Settings",
+      "Finance",
+      "Analytics",
     ];
     const modules = await Promise.all(
       pages.map((name) => vite.ssrLoadModule("/src/pages/" + name + ".jsx")),
@@ -43,6 +45,8 @@ test("Alla React-sidor kan renderas på engelska och svenska", async () => {
         "Active commissions",
         "Search conventions",
         "Account settings",
+        "Convention budgets",
+        "Sales by month",
       ],
       sv: [
         "Välkommen tillbaka",
@@ -54,6 +58,8 @@ test("Alla React-sidor kan renderas på engelska och svenska", async () => {
         "Aktiva beställningar",
         "Sök konvent",
         "Kontoinställningar",
+        "Konventbudgetar",
+        "Försäljning per månad",
       ],
     };
     for (const language of ["en", "sv"]) {
@@ -85,6 +91,51 @@ test("Alla React-sidor kan renderas på engelska och svenska", async () => {
           pages[i] + " missing " + expected[language][i],
         );
       }
+      // Kontrollera att React använder sparad ordning, bredd och synlighet.
+      const dashboardShop = {
+        ...props.shop,
+        dashboard: { ...props.shop.dashboard, production: false },
+        dashboardLayout: [
+          { id: "history", size: "large" },
+          ...props.shop.dashboardLayout.filter((item) => item.id !== "history"),
+        ],
+      };
+      const overview = renderToStaticMarkup(
+        h(
+          LanguageProvider,
+          null,
+          h(modules[2].default, { ...props, shop: dashboardShop }),
+        ),
+      );
+      assert.ok(
+        overview.indexOf('data-widget-id="history"') <
+          overview.indexOf('data-widget-id="inventory"'),
+      );
+      assert.ok(
+        overview.includes('data-widget-id="history" data-size="large"'),
+      );
+      assert.ok(!overview.includes('data-widget-id="production"'));
+      assert.ok(overview.includes('data-widget-id="productionPlan"'));
+      assert.ok(
+        overview.includes(
+          language === "en" ? "Edit widgets" : "Redigera widgets",
+        ),
+      );
+      const memberOverview = renderToStaticMarkup(
+        h(
+          LanguageProvider,
+          null,
+          h(modules[2].default, {
+            ...props,
+            shop: { ...dashboardShop, role: "member" },
+          }),
+        ),
+      );
+      assert.ok(
+        !memberOverview.includes(
+          language === "en" ? "Edit widgets" : "Redigera widgets",
+        ),
+      );
       const nav = renderToStaticMarkup(
         h(LanguageProvider, null, h(Layout, props)),
       );

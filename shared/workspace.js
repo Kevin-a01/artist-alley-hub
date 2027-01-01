@@ -10,14 +10,24 @@ export const moduleOptions = [
   ["calendar", "Kalender", "Event, deadlines och checklistor."],
   ["commissions", "Commissions", "Hantera specialbeställningar."],
   ["history", "Historik", "Visa arkiverade försäljningar."],
+  ["expenses", "Ekonomi", "Konventbudget, utgifter och resultat."],
+  [
+    "analytics",
+    "Statistik",
+    "Analysera försäljning per produkt, maker och konvent.",
+  ],
 ];
+// Ordningen här är standardordningen i Overview. Varje faktiskt kort har ett eget ID.
 export const dashboardOptions = [
-  ["sales", "Aktiv försäljning", "sales"],
   ["inventory", "Lagervärde", "inventory"],
-  ["production", "Kvar att tillverka och tillverkningsplan", "production"],
+  ["production", "Kvar att tillverka", "production"],
+  ["sales", "Aktiv försäljning", "sales"],
+  ["commissions", "Aktiva commissions", "commissions"],
+  ["expenses", "Ekonomisk överblick", "expenses"],
+  ["analytics", "Försäljningsstatistik", "analytics"],
   ["calendar", "Nästa event", "calendar"],
   ["checklist", "Checklista", "calendar"],
-  ["commissions", "Aktiva commissions", "commissions"],
+  ["productionPlan", "Tillverkningsplan", "production"],
   ["history", "Senaste konvent", "history"],
 ];
 export const templates = [
@@ -33,6 +43,8 @@ export const templates = [
       "calendar",
       "commissions",
       "history",
+      "expenses",
+      "analytics",
     ],
   },
   {
@@ -40,7 +52,15 @@ export const templates = [
     label: "Handmade & Crafts",
     description: "Hantverk, marknader och handgjorda kollektioner.",
     categories: ["Smycken", "Textil", "Dekoration", "Accessoarer", "Övrigt"],
-    enabled: ["sales", "inventory", "production", "calendar", "history"],
+    enabled: [
+      "sales",
+      "inventory",
+      "production",
+      "calendar",
+      "history",
+      "expenses",
+      "analytics",
+    ],
   },
   {
     id: "commissions",
@@ -79,7 +99,9 @@ export function widgetEnabled(shop, key) {
   return (
     !!option &&
     moduleEnabled(shop, option[2]) &&
-    (shop.dashboard?.[key] ?? true)
+    (shop.dashboard?.[key] ??
+      (key === "productionPlan" ? shop.dashboard?.production : undefined) ??
+      true)
   );
 }
 export function pageEnabled(shop, page) {
