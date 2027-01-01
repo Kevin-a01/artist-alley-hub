@@ -620,3 +620,116 @@ test("Finansdata tillhör butiken, budget noll är giltig och utgifter utan konv
   s = await call(p + "/settings", "PATCH", t, { ...s, currency: "USD" });
   assert.equal(s.currency, "USD");
 });
+
+test("Widgetlayout sparas per butik, valideras atomärt och kan bara ändras av ägaren", async () => {
+  const a = await register("Widgets", "widgets@example.test"),
+    b = await register("Widget member", "widget-member@example.test"),
+    p = shopPath(a),
+    t = a.token;
+  let s = await call(p, "GET", t);
+  const original = s.dashboardLayout;
+  assert.ok(original.length > 0);
+  assert.equal(original[0].id, "inventory");
+  const layout = [
+    { id: "history", size: "large" },
+    ...original
+      .filter((item) => item.id !== "history")
+      .map((item) =>
+        item.id === "sales" ? { ...item, size: "medium" } : item,
+      ),
+  ];
+  const dashboard = {
+    ...s.dashboard,
+    production: false,
+    productionPlan: true,
+    calendar: false,
+  };
+  const update = { dashboard, dashboardLayout: layout };
+  await call(p + "/dashboard", "PATCH", null, update, 401);
+  await call(p + "/dashboard", "PATCH", b.token, update, 404);
+  s = await call(p + "/members", "POST", t, { email: b.user.email });
+  await call(p + "/dashboard", "PATCH", b.token, update, 403);
+  await call(
+    p + "/dashboard",
+    "PATCH",
+    t,
+    { ...update, dashboardLayout: layout.slice(1) },
+    400,
+  );
+  await call(
+    p + "/dashboard",
+    "PATCH",
+    t,
+    {
+      ...update,
+      dashboardLayout: layout.map((item, i) => (i === 1 ? layout[0] : item)),
+    },
+    400,
+  );
+  await call(
+    p + "/dashboard",
+    "PATCH",
+    t,
+    {
+      ...update,
+      dashboardLayout: layout.map((item) =>
+        item.id === "calendar" ? { ...item, size: "small" } : item,
+      ),
+    },
+    400,
+  );
+  await call(
+    p + "/dashboard",
+    "PATCH",
+    t,
+    {
+      ...update,
+      dashboardLayout: layout.map((item) =>
+        item.id === "calendar" ? { ...item, id: "unknown" } : item,
+      ),
+    },
+    400,
+  );
+  await call(
+    p + "/dashboard",
+    "PATCH",
+    t,
+    { ...update, dashboard: { sales: false } },
+    400,
+  );
+  const unchanged = await call(p, "GET", t);
+  assert.deepEqual(unchanged.dashboardLayout, original);
+  assert.equal(unchanged.dashboard.production, true);
+  s = await call(p + "/dashboard", "PATCH", t, update);
+  assert.deepEqual(s.dashboardLayout, layout);
+  assert.deepEqual(s.dashboard, dashboard);
+  const member = await call(p, "GET", b.token);
+  assert.deepEqual(member.dashboardLayout, layout);
+  assert.deepEqual(member.dashboard, dashboard);
+  s = await call(p + "/settings", "PATCH", t, {
+    ...s,
+    theme: "rose",
+    modules: { ...s.modules, inventory: false, production: false },
+  });
+  assert.deepEqual(s.dashboardLayout, layout);
+  assert.deepEqual(s.dashboard, dashboard);
+  assert.equal(
+    (await call(shopPath(b), "GET", b.token)).dashboardLayout[0].id,
+    "inventory",
+  );
+  s = await call(p + "/settings", "PATCH", t, {
+    ...s,
+    modules: { ...s.modules, inventory: true, production: true },
+    dashboard: { ...s.dashboard, calendar: true },
+  });
+  assert.deepEqual(s.dashboardLayout, layout);
+  assert.equal(s.dashboard.production, false);
+  assert.equal(s.dashboard.productionPlan, true);
+  const reset = await call(p + "/dashboard", "PATCH", t, {
+    dashboard: Object.fromEntries(
+      Object.keys(s.dashboard).map((key) => [key, true]),
+    ),
+    dashboardLayout: original,
+  });
+  assert.deepEqual(reset.dashboardLayout, original);
+});

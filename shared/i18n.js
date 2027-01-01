@@ -572,6 +572,30 @@ export const english = {
   "Exportera CSV": "Export CSV",
   Styckepris: "Unit price",
   "Redigera event": "Edit event",
+
+  // Editable Overview
+  "Redigera widgets": "Edit widgets",
+  "Anpassa din överblick": "Customise your overview",
+  "Dra korten i önskad ordning eller använd pilarna. Ändra bredd eller dölj kort du inte behöver.":
+    "Drag widgets into your preferred order or use the arrows. Change their width or hide widgets you do not need.",
+  "Återställ standard": "Reset defaults",
+  "Spara layout": "Save layout",
+  "Widgetlayouten har sparats.": "Widget layout saved.",
+  "Lägg till widgets": "Add widgets",
+  "Aktivera en funktion i Inställningar för att få fler widgets.":
+    "Enable a feature in Settings to get more widgets.",
+  "Lägg till widgets från listan ovan.": "Add widgets from the list above.",
+  "Välj vilka widgets du vill se. Avstängda funktioner aktiveras i Inställningar.":
+    "Choose which widgets you want to see. Enable disabled features in Settings.",
+  "Dra för att flytta widget": "Drag to move widget",
+  "Dölj widget": "Hide widget",
+  "Flytta tidigare": "Move earlier",
+  "Flytta senare": "Move later",
+  Storlek: "Size",
+  Liten: "Small",
+  Mellan: "Medium",
+  "Hel bredd": "Full width",
+  "Ogiltig widgetlayout.": "Invalid widget layout.",
 };
 
 // Bevara blanksteg runt textfragment (t.ex. antal + " st").

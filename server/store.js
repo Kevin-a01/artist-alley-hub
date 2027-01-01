@@ -1,3 +1,8 @@
+import {
+  defaultDashboardLayout,
+  isValidDashboardLayout,
+  dashboardDraft,
+} from "../shared/dashboard.js";
 import { expenseCategories, hasFinancialRecords } from "../shared/finance.js";
 import { defaultLanguage, isLanguage, translate } from "../shared/i18n.js";
 // Testdata och enkel affärslogik. Varje butik är ett separat objekt i arbetsminnet.
@@ -132,6 +137,9 @@ export function newShop(
     template: template.id,
     modules,
     dashboard,
+    dashboardLayout: checkedDashboardLayout(
+      options.dashboardLayout ?? defaultDashboardLayout(),
+    ),
     members: [{ userId: owner.id, role: "owner" }],
     categories: choices(template.categories.map(tr)),
     makers: choices([owner.name]),
@@ -589,6 +597,18 @@ export function expenseInput(shop, body) {
     note: string(body.note ?? "", "Anteckning", 500, true),
   };
 }
+function checkedDashboardLayout(layout) {
+  if (!isValidDashboardLayout(layout)) fail("Ogiltig widgetlayout.");
+  return layout.map(({ id, size }) => ({ id, size }));
+}
+// Separat endpoint för layoutredigering. Validera hela ändringen innan data uppdateras.
+export function updateDashboard(shop, body) {
+  if (body.dashboard === undefined || body.dashboardLayout === undefined)
+    fail("Ogiltig widgetlayout.");
+  const dashboard = flags(body.dashboard, dashboardOptions, defaultDashboard());
+  const dashboardLayout = checkedDashboardLayout(body.dashboardLayout);
+  Object.assign(shop, { dashboard, dashboardLayout });
+}
 export function updateSettings(shop, body) {
   const next = {
     name: string(body.name, "Butiksnamn"),
@@ -597,7 +617,11 @@ export function updateSettings(shop, body) {
     theme: body.theme,
     currency: body.currency,
     modules: validateModules(flags(body.modules, moduleOptions, shop.modules)),
-    dashboard: flags(body.dashboard, dashboardOptions, shop.dashboard),
+    dashboard: flags(
+      body.dashboard,
+      dashboardOptions,
+      dashboardDraft(shop).dashboard,
+    ),
   };
   if (!themes.includes(next.theme) || !currencies.includes(next.currency))
     fail("Kontrollera tema och valuta.");

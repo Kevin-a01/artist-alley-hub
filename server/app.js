@@ -14,6 +14,7 @@ import {
   inventoryInput,
   saleInput,
   updateSettings,
+  updateDashboard,
   expenseInput,
 } from "./store.js";
 
@@ -78,6 +79,10 @@ export function createApp(store = createStore()) {
   }
   shop.patch("/settings", owner, (req, res) => {
     updateSettings(req.shop, body(req));
+    data(req, res);
+  });
+  shop.patch("/dashboard", owner, (req, res) => {
+    updateDashboard(req.shop, body(req));
     data(req, res);
   });
   shop.post("/members", owner, (req, res) => {

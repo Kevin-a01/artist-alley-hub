@@ -17,16 +17,18 @@ export const moduleOptions = [
     "Analysera försäljning per produkt, maker och konvent.",
   ],
 ];
+// Ordningen här är standardordningen i Overview. Varje faktiskt kort har ett eget ID.
 export const dashboardOptions = [
-  ["sales", "Aktiv försäljning", "sales"],
   ["inventory", "Lagervärde", "inventory"],
-  ["production", "Kvar att tillverka och tillverkningsplan", "production"],
-  ["calendar", "Nästa event", "calendar"],
-  ["checklist", "Checklista", "calendar"],
+  ["production", "Kvar att tillverka", "production"],
+  ["sales", "Aktiv försäljning", "sales"],
   ["commissions", "Aktiva commissions", "commissions"],
-  ["history", "Senaste konvent", "history"],
   ["expenses", "Ekonomisk överblick", "expenses"],
   ["analytics", "Försäljningsstatistik", "analytics"],
+  ["calendar", "Nästa event", "calendar"],
+  ["checklist", "Checklista", "calendar"],
+  ["productionPlan", "Tillverkningsplan", "production"],
+  ["history", "Senaste konvent", "history"],
 ];
 export const templates = [
   {
@@ -97,7 +99,9 @@ export function widgetEnabled(shop, key) {
   return (
     !!option &&
     moduleEnabled(shop, option[2]) &&
-    (shop.dashboard?.[key] ?? true)
+    (shop.dashboard?.[key] ??
+      (key === "productionPlan" ? shop.dashboard?.production : undefined) ??
+      true)
   );
 }
 export function pageEnabled(shop, page) {
