@@ -1,3 +1,9 @@
+import {
+  collectSales,
+  financeSummary,
+  salesBreakdown,
+} from "../../../shared/finance.js";
+import { Breakdown } from "../components/FinanceUI";
 import { useTranslation } from "../i18n";
 import {
   moduleEnabled,
@@ -6,6 +12,8 @@ import {
 } from "../../../shared/workspace.js";
 import {
   Archive,
+  Wallet,
+  BarChart3,
   CalendarDays,
   CheckCircle2,
   ClipboardPenLine,
@@ -42,11 +50,19 @@ import {
 export default function Dashboard({ shop, user, navigate, mutate }) {
   const { t: tr, locale } = useTranslation();
   const show = (key) => widgetEnabled(shop, key);
+  const finance = financeSummary(shop);
+  const topProducts = salesBreakdown(
+    collectSales(shop),
+    (row) => JSON.stringify([row.group, row.name]),
+    (row) => (row.group ? row.group + " · " : "") + row.name,
+  ).slice(0, 3);
   const primaryAction = [
     ["sales", tr("Ny försäljning")],
     ["commissions", "Commissions"],
     ["inventory", tr("Öppna Inventory")],
     ["calendar", tr("Planera event")],
+    ["expenses", tr("Öppna ekonomi")],
+    ["analytics", tr("Öppna statistik")],
   ].find(([key]) => moduleEnabled(shop, key));
   const upcoming = [...shop.events]
     .filter((e) => e.date >= today())
@@ -146,6 +162,58 @@ export default function Dashboard({ shop, user, navigate, mutate }) {
         )}
       </div>
       <div className="dashboard-grid workspace-dashboard-grid">
+        {show("expenses") && (
+          <Panel
+            title={tr("Ekonomisk överblick")}
+            icon={Wallet}
+            action={
+              <TextLink onClick={() => navigate("expenses")}>
+                {tr("Ekonomi")}
+              </TextLink>
+            }
+          >
+            <div className="finance-dashboard-summary">
+              <div>
+                <small>{tr("Försäljningsvärde")}</small>
+                <strong>{money(finance.revenue, shop.currency, locale)}</strong>
+              </div>
+              <div>
+                <small>{tr("Registrerade utgifter")}</small>
+                <strong>
+                  {money(finance.expenses, shop.currency, locale)}
+                </strong>
+              </div>
+              <div className={finance.result < 0 ? "finance-negative" : ""}>
+                <small>{tr("Resultat efter utgifter")}</small>
+                <strong>{money(finance.result, shop.currency, locale)}</strong>
+              </div>
+            </div>
+            <p className="workspace-note">
+              {tr("Resultatet visar registrerade belopp, inte bokförd vinst.")}
+            </p>
+          </Panel>
+        )}
+        {show("analytics") && (
+          <Panel
+            title={tr("Försäljningsstatistik")}
+            icon={BarChart3}
+            action={
+              <TextLink onClick={() => navigate("analytics")}>
+                {tr("Statistik")}
+              </TextLink>
+            }
+          >
+            <Breakdown
+              currency={shop.currency}
+              rows={topProducts.map((group) => ({
+                ...group,
+                amount: group.revenue,
+                detail: group.quantity + tr(" sålda produkter"),
+              }))}
+              emptyLabel={tr("Inga försäljningar")}
+            />
+          </Panel>
+        )}
         {show("calendar") && (
           <section className="event-hero">
             <div className="event-hero-content">

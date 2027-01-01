@@ -10,6 +10,12 @@ export const moduleOptions = [
   ["calendar", "Kalender", "Event, deadlines och checklistor."],
   ["commissions", "Commissions", "Hantera specialbeställningar."],
   ["history", "Historik", "Visa arkiverade försäljningar."],
+  ["expenses", "Ekonomi", "Konventbudget, utgifter och resultat."],
+  [
+    "analytics",
+    "Statistik",
+    "Analysera försäljning per produkt, maker och konvent.",
+  ],
 ];
 export const dashboardOptions = [
   ["sales", "Aktiv försäljning", "sales"],
@@ -19,6 +25,8 @@ export const dashboardOptions = [
   ["checklist", "Checklista", "calendar"],
   ["commissions", "Aktiva commissions", "commissions"],
   ["history", "Senaste konvent", "history"],
+  ["expenses", "Ekonomisk överblick", "expenses"],
+  ["analytics", "Försäljningsstatistik", "analytics"],
 ];
 export const templates = [
   {
@@ -33,6 +41,8 @@ export const templates = [
       "calendar",
       "commissions",
       "history",
+      "expenses",
+      "analytics",
     ],
   },
   {
@@ -40,7 +50,15 @@ export const templates = [
     label: "Handmade & Crafts",
     description: "Hantverk, marknader och handgjorda kollektioner.",
     categories: ["Smycken", "Textil", "Dekoration", "Accessoarer", "Övrigt"],
-    enabled: ["sales", "inventory", "production", "calendar", "history"],
+    enabled: [
+      "sales",
+      "inventory",
+      "production",
+      "calendar",
+      "history",
+      "expenses",
+      "analytics",
+    ],
   },
   {
     id: "commissions",

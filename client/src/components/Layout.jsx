@@ -2,6 +2,8 @@ import { useTranslation } from "../i18n";
 import { useState } from "react";
 import {
   LayoutDashboard,
+  Wallet,
+  BarChart3,
   ShoppingBag,
   Package,
   CalendarDays,
@@ -27,6 +29,8 @@ export const nav = [
   ["calendar", "Kalender", CalendarDays],
   ["commissions", "Commissions", ClipboardPenLine],
   ["history", "Historik", Archive],
+  ["expenses", "Ekonomi", Wallet],
+  ["analytics", "Statistik", BarChart3],
   ["settings", "Inställningar", Settings],
 ];
 export default function Layout({

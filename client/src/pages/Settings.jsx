@@ -1,3 +1,4 @@
+import { hasFinancialRecords } from "../../../shared/finance.js";
 import { useTranslation, LanguageSelect } from "../i18n";
 import { useState } from "react";
 import {
@@ -149,12 +150,7 @@ export default function Settings({ shop, mutate, saveLanguage }) {
     () => setEmail(""),
     (body) => mutate("/members", "POST", body),
   );
-  const currencyLocked = [
-    shop.sales,
-    shop.archives,
-    shop.inventory,
-    shop.commissions,
-  ].some((rows) => rows.length);
+  const currencyLocked = hasFinancialRecords(shop);
   return (
     <>
       <div className="page-heading">

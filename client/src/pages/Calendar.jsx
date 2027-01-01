@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Trash2,
   MapPin,
+  Pencil,
 } from "lucide-react";
 import {
   Button,
@@ -20,23 +21,38 @@ import {
   ErrorText,
   useFormSubmit,
 } from "../components/UI";
-import { today, dayKey, localDate, dateText, nameOf } from "../utils";
-function AddForm({ shop, mode, day, onClose, mutate }) {
+import { today, dayKey, localDate, dateText, nameOf, money } from "../utils";
+function AddForm({ shop, mode, day, item, onClose, onSaved, mutate }) {
   const { t: tr } = useTranslation();
   const [values, setValues] = useState({
-    name: "",
-    date: day,
-    location: "",
-    description: "",
+    name: item?.name ?? "",
+    date: item?.date ?? day,
+    location: item?.location ?? "",
+    description: item?.description ?? "",
     makerId: "",
   });
   const change = (key, value) => setValues((v) => ({ ...v, [key]: value }));
-  const form = useFormSubmit(onClose, (body) =>
-    mutate(mode === "event" ? "/events" : "/tasks", "POST", body),
+  const form = useFormSubmit(
+    () => {
+      onSaved?.(values.date);
+      onClose();
+    },
+    (body) =>
+      mutate(
+        item ? "/events/" + item.id : mode === "event" ? "/events" : "/tasks",
+        item ? "PATCH" : "POST",
+        body,
+      ),
   );
   return (
     <Modal
-      title={mode === "event" ? tr("Nytt event") : tr("Ny uppgift")}
+      title={
+        item
+          ? tr("Redigera event")
+          : mode === "event"
+            ? tr("Nytt event")
+            : tr("Ny uppgift")
+      }
       onClose={onClose}
     >
       <form className="stack" onSubmit={(e) => form.submit(e, values)}>
@@ -87,11 +103,12 @@ function AddForm({ shop, mode, day, onClose, mutate }) {
     </Modal>
   );
 }
-export default function Calendar({ shop, mutate }) {
+export default function Calendar({ shop, mutate, navigate }) {
   const { t: tr, locale } = useTranslation();
   const [selected, setSelected] = useState(today),
     [month, setMonth] = useState(() => today().slice(0, 7)),
-    [mode, setMode] = useState("");
+    [mode, setMode] = useState(""),
+    [editingEvent, setEditingEvent] = useState(null);
   const first = localDate(month + "-01"),
     [y, m] = month.split("-").map(Number),
     offset = (first.getDay() + 6) % 7,
@@ -228,14 +245,37 @@ export default function Calendar({ shop, mutate }) {
                       </small>
                     )}
                     {e.description && <p>{e.description}</p>}
+                    {shop.modules.expenses && (
+                      <button
+                        className="text-link"
+                        onClick={() => navigate("expenses")}
+                      >
+                        {tr("Budget")}:{" "}
+                        {e.budgetCents == null
+                          ? tr("Ingen budget satt")
+                          : money(e.budgetCents, shop.currency, locale)}
+                      </button>
+                    )}
                   </div>
-                  <Button
-                    variant="icon"
-                    aria-label={tr("Ta bort ") + e.name}
-                    onClick={() => remove("/events/" + e.id)}
-                  >
-                    <Trash2 size={16} />
-                  </Button>
+                  <div className="inline-actions">
+                    <Button
+                      variant="icon"
+                      aria-label={tr("Redigera ") + e.name}
+                      onClick={() => {
+                        setEditingEvent(e);
+                        setMode("event");
+                      }}
+                    >
+                      <Pencil size={16} />
+                    </Button>
+                    <Button
+                      variant="icon"
+                      aria-label={tr("Ta bort ") + e.name}
+                      onClick={() => remove("/events/" + e.id)}
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </div>
                 </div>
               ))
             ) : (
@@ -334,7 +374,12 @@ export default function Calendar({ shop, mutate }) {
           mode={mode}
           day={selected}
           mutate={mutate}
-          onClose={() => setMode("")}
+          item={editingEvent}
+          onSaved={choose}
+          onClose={() => {
+            setMode("");
+            setEditingEvent(null);
+          }}
         />
       )}
     </>

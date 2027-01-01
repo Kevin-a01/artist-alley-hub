@@ -32,7 +32,14 @@ export default function History({ shop }) {
         <div className="page-heading">
           <div>
             <h1>{archive.name}</h1>
-            <p>{dateText(archive.date, locale)}</p>
+            <p>
+              {dateText(archive.date, locale)}
+              {archive.eventId &&
+                shop.events.some((event) => event.id === archive.eventId) &&
+                " · " +
+                  shop.events.find((event) => event.id === archive.eventId)
+                    .name}
+            </p>
           </div>
         </div>
         <div className="stats-grid three">

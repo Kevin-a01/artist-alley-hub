@@ -2478,3 +2478,213 @@ td strong {
   max-width: 280px;
   min-width: 180px;
 }
+
+/* Convention & Finance – samma temavariabler som resten av arbetsytan. */
+.finance-filter-panel {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.finance-filter-panel > .field {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.finance-filter-panel:not(.analytics-filters) > .field {
+  max-width: 420px;
+}
+.analytics-filters > .btn {
+  flex-shrink: 0;
+}
+.finance-negative,
+.finance-negative-stat > strong {
+  color: #a53d43;
+}
+.finance-disclaimer {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.finance-content-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+.finance-bars {
+  display: grid;
+  gap: 16px;
+}
+.finance-bar-row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.finance-bar-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+}
+.finance-bar-label > div {
+  min-width: 0;
+}
+.finance-bar-label strong {
+  overflow-wrap: anywhere;
+}
+.finance-bar-label > strong {
+  text-align: right;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.finance-bar-label small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+.finance-bar-track {
+  height: 9px;
+  background: var(--accent-light);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.finance-bar-track > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+.event-budget-list {
+  display: grid;
+  gap: 10px;
+  max-height: 540px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.event-budget-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px;
+  display: grid;
+  gap: 11px;
+}
+.event-budget-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+.event-budget-head > div {
+  min-width: 0;
+}
+.event-budget-head strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.event-budget-head small {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.finance-event-name {
+  text-align: left;
+  font-weight: 700;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.budget-values {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.budget-values strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.budget-values > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.budget-track {
+  height: 10px;
+}
+.over-budget > span {
+  background: #b75159;
+}
+.budget-no-target {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.budget-no-target > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.finance-expense-filters {
+  margin-bottom: 14px;
+}
+.expense-table td:first-child {
+  min-width: 150px;
+}
+.expense-table td small {
+  display: block;
+  max-width: 220px;
+  overflow-wrap: anywhere;
+}
+.finance-dashboard-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.finance-dashboard-summary > div {
+  display: grid;
+  gap: 5px;
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: 10px;
+}
+.finance-dashboard-summary > div:last-child {
+  grid-column: 1 / -1;
+  background: var(--accent-light);
+}
+.finance-dashboard-summary small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.finance-dashboard-summary strong {
+  font-size: clamp(17px, 2vw, 23px);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .finance-filter-panel {
+    padding: 12px;
+  }
+  .analytics-filters > .field {
+    flex-basis: calc(50% - 6px);
+  }
+  .analytics-filters > .field:first-child {
+    flex-basis: 100%;
+  }
+  .analytics-filters > .btn {
+    width: 100%;
+  }
+  .finance-stat-grid {
+    grid-template-columns: 1fr;
+  }
+  .finance-bar-label > strong {
+    white-space: normal;
+    max-width: 48%;
+  }
+}

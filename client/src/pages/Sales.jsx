@@ -30,6 +30,7 @@ import {
   parsePrice,
   parseCount,
   today,
+  dateText,
   nameOf,
 } from "../utils";
 
@@ -136,7 +137,8 @@ function ArchiveForm({ shop, mutate, onClose }) {
   const [name, setName] = useState(
       shop.events.find((e) => e.id === shop.activeEventId)?.name || "",
     ),
-    [date, setDate] = useState(today());
+    [date, setDate] = useState(today()),
+    [eventId, setEventId] = useState(shop.activeEventId ?? "");
   const form = useFormSubmit(onClose, (body) =>
     mutate("/archives", "POST", body),
   );
@@ -148,7 +150,12 @@ function ArchiveForm({ shop, mutate, onClose }) {
       )}
       onClose={onClose}
     >
-      <form className="stack" onSubmit={(e) => form.submit(e, { name, date })}>
+      <form
+        className="stack"
+        onSubmit={(e) =>
+          form.submit(e, { name, date, eventId: eventId || null })
+        }
+      >
         <Field label={tr("Konvent eller tillfälle")}>
           <input
             value={name}
@@ -156,6 +163,33 @@ function ArchiveForm({ shop, mutate, onClose }) {
             required
           />
         </Field>
+        {shop.events.length > 0 &&
+          (moduleEnabled(shop, "calendar") || shop.activeEventId) && (
+            <Field
+              label={tr("Koppla till konvent")}
+              hint={tr(
+                "Kopplingen används för konventets budget och statistik.",
+              )}
+            >
+              <select
+                value={eventId}
+                disabled={!!shop.activeEventId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setEventId(id);
+                  const event = shop.events.find((item) => item.id === id);
+                  if (event) setName(event.name);
+                }}
+              >
+                <option value="">{tr("Utan konvent")}</option>
+                {shop.events.map((event) => (
+                  <option key={event.id} value={event.id}>
+                    {event.name} · {dateText(event.date, locale)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
         <Field label={tr("Datum")}>
           <input
             type="date"

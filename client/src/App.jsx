@@ -13,6 +13,8 @@ import Calendar from "./pages/Calendar";
 import History from "./pages/History";
 import Commissions from "./pages/Commissions";
 import Settings from "./pages/Settings";
+import Finance from "./pages/Finance";
+import Analytics from "./pages/Analytics";
 import { pageEnabled } from "../../shared/workspace.js";
 
 const pages = {
@@ -23,6 +25,8 @@ const pages = {
   history: History,
   commissions: Commissions,
   settings: Settings,
+  expenses: Finance,
+  analytics: Analytics,
 };
 const TOKEN = "artist-alley-hub-token",
   SHOP = "artist-alley-hub-shop";

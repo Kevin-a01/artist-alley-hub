@@ -14,6 +14,7 @@ import {
   inventoryInput,
   saleInput,
   updateSettings,
+  expenseInput,
 } from "./store.js";
 
 export function createApp(store = createStore()) {
@@ -103,6 +104,7 @@ export function createApp(store = createStore()) {
     ["sales", ["/sales", "/archives", "/active-event"]],
     ["calendar", ["/events", "/tasks", "/active-event"]],
     ["commissions", ["/commissions"]],
+    ["expenses", ["/expenses", "/budgets"]],
   ]) {
     shop.use(paths, (req, _res, next) => {
       if (!moduleEnabled(req.shop, module))
@@ -175,8 +177,19 @@ export function createApp(store = createStore()) {
   shop.post("/archives", (req, res) => {
     if (!req.shop.sales.length)
       fail("Det finns inga försäljningar att arkivera.");
+    // Om ett konvent redan är aktivt får arkivering inte flytta försäljningen till ett annat.
+    const eventId =
+      body(req).eventId === undefined
+        ? req.shop.activeEventId
+        : body(req).eventId === ""
+          ? null
+          : body(req).eventId;
+    if (eventId !== null) getItem(req.shop.events, eventId);
+    if (req.shop.activeEventId && eventId !== req.shop.activeEventId)
+      fail("Arkivet måste kopplas till det aktiva konventet.", 409);
     const archive = {
       id: id(),
+      eventId,
       name: string(body(req).name, "Konvent eller tillfälle"),
       date: date(body(req).date),
       currency: req.shop.currency,
@@ -188,24 +201,72 @@ export function createApp(store = createStore()) {
     data(req, res);
   });
 
-  shop.post("/events", (req, res) => {
-    const input = body(req);
-    req.shop.events.push({
-      id: id(),
+  function eventInput(input) {
+    return {
       name: string(input.name, "Eventnamn"),
       date: date(input.date),
       location: string(input.location ?? "", "Plats", 120, true),
       description: string(input.description ?? "", "Beskrivning", 500, true),
+    };
+  }
+  shop.post("/events", (req, res) => {
+    req.shop.events.push({
+      id: id(),
+      ...eventInput(body(req)),
+      budgetCents: null,
     });
     data(req, res);
   });
+  shop.patch("/events/:id", (req, res) => {
+    // ID, budget och ekonomiska länkar behålls när namn eller datum ändras.
+    const event = getItem(req.shop.events, req.params.id);
+    Object.assign(event, eventInput(body(req)));
+    data(req, res);
+  });
   shop.delete("/events/:id", (req, res) => {
-    getItem(req.shop.events, req.params.id);
+    const event = getItem(req.shop.events, req.params.id);
+    // Ekonomiska länkar ska inte försvinna när man tar bort ett konvent.
+    if (
+      event.budgetCents != null ||
+      req.shop.expenses.some((row) => row.eventId === event.id) ||
+      req.shop.archives.some((archive) => archive.eventId === event.id)
+    )
+      fail(
+        "Konventet har budget, utgifter eller arkiverad försäljning kopplad till sig.",
+        409,
+      );
     if (req.shop.activeEventId === req.params.id)
       fail("Avsluta den aktiva försäljningen först.");
     req.shop.events = req.shop.events.filter(
       (event) => event.id !== req.params.id,
     );
+    data(req, res);
+  });
+  // Finance: endast butikens medlemmar och när modulen är aktiverad.
+  shop.post("/expenses", (req, res) => {
+    req.shop.expenses.unshift({
+      id: id(),
+      ...expenseInput(req.shop, body(req)),
+    });
+    data(req, res);
+  });
+  shop.patch("/expenses/:id", (req, res) => {
+    const expense = getItem(req.shop.expenses, req.params.id);
+    Object.assign(expense, expenseInput(req.shop, body(req)));
+    data(req, res);
+  });
+  shop.delete("/expenses/:id", (req, res) => {
+    const expense = getItem(req.shop.expenses, req.params.id);
+    req.shop.expenses = req.shop.expenses.filter(
+      (item) => item.id !== expense.id,
+    );
+    data(req, res);
+  });
+  shop.patch("/budgets/:eventId", (req, res) => {
+    const event = getItem(req.shop.events, req.params.eventId);
+    const value = body(req).budgetCents;
+    // null rensar budgeten; 0 är en giltig uttrycklig budget.
+    event.budgetCents = value === null ? null : price(value);
     data(req, res);
   });
   shop.post("/tasks", (req, res) => {

@@ -27,6 +27,8 @@ test("Alla React-sidor kan renderas på engelska och svenska", async () => {
       "Commissions",
       "History",
       "Settings",
+      "Finance",
+      "Analytics",
     ];
     const modules = await Promise.all(
       pages.map((name) => vite.ssrLoadModule("/src/pages/" + name + ".jsx")),
@@ -43,6 +45,8 @@ test("Alla React-sidor kan renderas på engelska och svenska", async () => {
         "Active commissions",
         "Search conventions",
         "Account settings",
+        "Convention budgets",
+        "Sales by month",
       ],
       sv: [
         "Välkommen tillbaka",
@@ -54,6 +58,8 @@ test("Alla React-sidor kan renderas på engelska och svenska", async () => {
         "Aktiva beställningar",
         "Sök konvent",
         "Kontoinställningar",
+        "Konventbudgetar",
+        "Försäljning per månad",
       ],
     };
     for (const language of ["en", "sv"]) {
