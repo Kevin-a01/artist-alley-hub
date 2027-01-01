@@ -109,6 +109,15 @@ Layouten tillhör butiken, inte användarens enhet. `shared/dashboard.js` inneh�
 - Roller för ägare och medlem och lokala inbjudningar till redan existerande testkonton.
 - Alla butiksspecifika endpoints validerar medlemskap på servern.
 
+## Prenumeration och betalvägg (0.5, demo)
+
+- 30 dagars provperiod från registrering, därefter en plan på 49 SEK/månad. En plan per ägarkonto täcker kontots egna butiker; medlemmar behöver inget eget abonnemang för att delta i en aktiv butik.
+- Inställningar → Abonnemang visar provperiod, pris, dagar kvar och planstatus. Demoknappen aktiverar en testperiod om 30 dagar (efter eventuell kvarvarande provperiod); den tar **inte** betalt och förnyas inte automatiskt.
+- Efter utgång spärrar Express alla butiksmutationer med HTTP 402 och nya butiker kan inte skapas. Data, inloggning, läsning och export bevaras. Abonnemang kan aktiveras igen från samma konto. Medlemmar följer ägarens åtkomst.
+- På demokontot går det att expandera "Testa betalväggen" och simulera utgång/återställa provperioden. Vanliga testkonton kan inte återställa provperioden via API:t.
+- `shared/billing.js` definierar pris och status, `server/billing.js` innehåller demoövergångar, `server/store.js` och `server/app.js` kontrollerar åtkomst. `Billing.jsx` innehåller den enda nya betalvyn.
+- Ingen Stripe, ingen kortdata, ingen riktig prenumeration. Innan produktionsrelease måste demo-endpointen tas bort och ersättas med verifierad betalningsstatus från betalningsleverantören (inklusive signerade webhooks, idempotens, uppsägning och hantering av misslyckade betalningar). Provperiod, kund-/abonnemangs-ID och status ska lagras i separat PostgreSQL, inte i klienten. Ingen koppling till Pawsisters.
+
 ## Viktigt: endast demo
 
 Konton, sessioner, butiker, testinbjudningar och bilder lagras i serverns arbetsminne. Ingen e-post skickas. Använd inte riktiga lösenord, personuppgifter eller betalningar. Valuta ändrar inte befintliga belopp; den är låst när butiken har ekonomiska poster. Det här är inte ett färdigt autentiserings-, bokförings- eller betalningssystem. Försäljningsvärde är inte vinst.

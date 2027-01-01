@@ -108,6 +108,13 @@ export default function Auth({ onLogin }) {
                   "Skapa ett testkonto och välj sedan hur din butik ska fungera.",
                 )}
           </p>
+          {mode === "register" && (
+            <div className="notice">
+              {tr(
+                "30 dagar gratis, sedan 49 kr/mån. Demoversionen tar inte betalt.",
+              )}
+            </div>
+          )}
           <LanguageSelect disabled={busy} />
           <Button
             className="demo-button"

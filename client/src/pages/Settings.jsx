@@ -10,6 +10,7 @@ import {
   Store,
   LayoutDashboard,
   SlidersHorizontal,
+  CreditCard,
 } from "lucide-react";
 import {
   Button,
@@ -113,7 +114,7 @@ function AccountPreferences({ saveLanguage }) {
   );
 }
 
-export default function Settings({ shop, mutate, saveLanguage }) {
+export default function Settings({ shop, mutate, saveLanguage, navigate }) {
   const { t: tr } = useTranslation();
   const [values, setValues] = useState(() =>
     Object.fromEntries(
@@ -158,6 +159,13 @@ export default function Settings({ shop, mutate, saveLanguage }) {
           <h1>{tr("Inställningar")}</h1>
           <p>{tr("Gör arbetsytan till er egen butik.")}</p>
         </div>
+        <Button
+          icon={CreditCard}
+          variant="secondary"
+          onClick={() => navigate("billing")}
+        >
+          {tr("Abonnemang")}
+        </Button>
       </div>
       <AccountPreferences saveLanguage={saveLanguage} />
       {shop.role !== "owner" ? (

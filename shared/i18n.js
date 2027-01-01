@@ -573,6 +573,52 @@ export const english = {
   Styckepris: "Unit price",
   "Redigera event": "Edit event",
 
+  // Abonnemang
+  Abonnemang: "Subscription",
+  "Hantera abonnemang": "Manage subscription",
+  "Arbetsytan är skrivskyddad": "Workspace is read-only",
+  "Din provperiod eller ditt abonnemang har gått ut. Du kan fortfarande visa och exportera dina uppgifter.":
+    "Your trial or subscription has ended. You can still view and export your data.",
+  "Butiksägarens abonnemang har gått ut. Kontakta ägaren för att återställa skrivåtkomsten.":
+    "The shop owner's subscription has ended. Contact the owner to restore write access.",
+  "Provperioden eller abonnemanget har gått ut. Arbetsytan är skrivskyddad.":
+    "Your trial or subscription has ended. The workspace is read-only.",
+  "Butikens ägare finns inte.": "The shop owner was not found.",
+  "Ogiltig abonnemangsåtgärd.": "Invalid subscription action.",
+  "Ett enkelt abonnemang för dina egna butiker.":
+    "One simple subscription for your own shops.",
+  "Till arbetsytan": "Back to workspace",
+  "Aktivt demoabonnemang": "Active demo subscription",
+  Provperiod: "Free trial",
+  "Åtkomst har gått ut": "Access has expired",
+  månad: "month",
+  "30 dagar gratis, därefter ett månadsabonnemang. Inga betalningar genomförs i den här demonstrationen.":
+    "30 days free, then a monthly subscription. No payments are processed in this demo.",
+  "Provperioden slutar": "Trial ends",
+  "Åtkomst till": "Access until",
+  "Dagar kvar": "Days remaining",
+  "Alla dina egna butiker": "All your own shops",
+  "Försäljning och inventory": "Sales and inventory",
+  "Planering, commissions och statistik": "Planning, commissions and analytics",
+  "Anpassningsbar arbetsyta och team": "Customisable workspace and team",
+  "Avsluta demoabonnemanget vid periodens slut?":
+    "Cancel the demo subscription at the end of the period?",
+  "Avslutas vid periodens slut. Du behåller åtkomsten tills dess.":
+    "Ends at the close of the period. You keep access until then.",
+  "Återaktivera demoabonnemang": "Reactivate demo subscription",
+  "Avsluta demoabonnemang": "Cancel demo subscription",
+  "Aktivera demoabonnemang": "Activate demo subscription",
+  "Ingen debitering, inget kortnummer och ingen automatisk förnyelse i demoläget.":
+    "No charge, card details or automatic renewal in demo mode.",
+  "Abonnemanget har uppdaterats.": "Subscription updated.",
+  "Testa betalväggen": "Test the paywall",
+  "Simulera en utgången provperiod utan att radera butikens data. Återställ när du är klar.":
+    "Simulate an expired trial without deleting shop data. Reset when you are done.",
+  "Simulera utgången provperiod": "Simulate expired trial",
+  "Återställ provperiod": "Reset trial",
+  "30 dagar gratis, sedan 49 kr/mån. Demoversionen tar inte betalt.":
+    "30 days free, then SEK 49 per month. The demo does not charge.",
+
   // Convention toolkit
   "CSV-verktyg": "CSV tools",
   "Exportera kö": "Export queue",

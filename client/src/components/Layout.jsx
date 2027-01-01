@@ -176,7 +176,13 @@ export default function Layout({
             </Button>
             <span className="breadcrumb">
               {shop.name} <ChevronDown size={13} className="breadcrumb-arrow" />{" "}
-              <strong>{tr(nav.find((n) => n[0] === page)?.[1])}</strong>
+              <strong>
+                {tr(
+                  page === "billing"
+                    ? "Abonnemang"
+                    : nav.find((n) => n[0] === page)?.[1],
+                )}
+              </strong>
             </span>
           </div>
           <div className="topbar-end">
